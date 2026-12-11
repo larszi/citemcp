@@ -304,3 +304,27 @@ fn interrupted_and_failed_docs_are_reindexed() {
         assert!(hits.iter().any(|h| h.doc_id == doc_id_for(rel)), "{rel}");
     }
 }
+
+#[test]
+fn cancelled_scan_stops_early_and_next_start_completes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    let idx = tmp.path().join("idx");
+    for i in 0..50 {
+        write(&root, &format!("f{i}.txt"), &format!("dokument nummer {i}"));
+    }
+    {
+        let engine = Engine::open(&root, &idx).unwrap();
+        engine.cancel();
+        engine.run_full_scan(2).unwrap();
+        assert_eq!(engine.progress.total.load(Ordering::SeqCst), 50);
+        assert!(engine.progress.done.load(Ordering::SeqCst) < 50);
+        assert!(!engine.progress.running.load(Ordering::SeqCst));
+    }
+    // Next start (fresh engine) indexes everything that was skipped.
+    let engine = Engine::open(&root, &idx).unwrap();
+    engine.run_full_scan(2).unwrap();
+    let docs = engine.store.documents().unwrap();
+    assert_eq!(docs.len(), 50);
+    assert!(docs.iter().all(|d| d.status == DocStatus::Ready));
+}

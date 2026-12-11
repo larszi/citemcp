@@ -33,6 +33,8 @@ pub struct Engine {
     pub store: Store,
     pub index: SearchIndex,
     pub progress: Progress,
+    /// Set by [`Engine::cancel`]; scans skip documents not yet started.
+    cancelled: AtomicBool,
 }
 
 /// Resets `running` on drop so it is cleared on every exit path.
@@ -67,7 +69,14 @@ impl Engine {
             store,
             index,
             progress: Progress::default(),
+            cancelled: AtomicBool::new(false),
         }))
+    }
+
+    /// Ask running and future scans to stop: documents not yet started are
+    /// skipped (and re-indexed on the next start); in-flight ones finish.
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
     }
 
     /// Index one file. On failure the document is recorded as `Failed` with the
@@ -174,6 +183,9 @@ impl Engine {
             .build()?;
         pool.install(|| {
             diff.new_or_changed.par_iter().for_each(|f| {
+                if self.cancelled.load(Ordering::SeqCst) {
+                    return;
+                }
                 if self.index_file(f).is_err() {
                     p.failed.fetch_add(1, Ordering::SeqCst);
                 }

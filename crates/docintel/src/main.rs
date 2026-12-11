@@ -77,10 +77,14 @@ async fn main() -> anyhow::Result<()> {
         }
     });
 
-    let service = DocIntelServer::new(engine)
+    let service = DocIntelServer::new(engine.clone())
         .serve(rmcp::transport::stdio())
         .await
         .context("starting MCP server")?;
-    service.waiting().await.context("MCP server")?;
-    Ok(())
+    let result = service.waiting().await.context("MCP server");
+    // Client gone: stop scheduling new documents and exit without waiting
+    // for the background scan (unfinished docs are re-indexed next start).
+    engine.cancel();
+    result?;
+    std::process::exit(0);
 }
