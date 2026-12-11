@@ -5,3 +5,17 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+docintel-engine = { workspace = true }
+docintel-server = { workspace = true }
+anyhow = { workspace = true }
+clap = { workspace = true }
+rmcp = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+rmcp = { workspace = true, features = ["client", "transport-child-process"] }
+tokio = { workspace = true, features = ["time"] }
+tempfile = { workspace = true }
+serde_json = { workspace = true }

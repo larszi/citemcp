@@ -1,5 +1,5 @@
 # Release image. Build: podman build -t docintel .   (docker build -f Containerfile . also works)
-# Run:   podman run -v /path/to/docs:/data:ro -v docintel-index:/index -p 8080:8080 docintel
+# Run:   podman run -i --rm -v /path/to/docs:/data:ro -v docintel-index:/index docintel
 
 FROM docker.io/library/rust:1-bookworm AS build
 WORKDIR /src
@@ -19,8 +19,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && mkdir /index && chown docintel /index
 COPY --from=pdfium /pdfium/lib/libpdfium.so /usr/local/lib/
 COPY --from=build /src/target/release/docintel /usr/local/bin/docintel
+# HTTP transport arrives in Plan 6; until then only stdio is supported (run with -i).
 ENV PDFIUM_DYNAMIC_LIB_PATH=/usr/local/lib \
-    DOCINTEL_TRANSPORT=http \
+    DOCINTEL_TRANSPORT=stdio \
     DOCINTEL_INDEX_DIR=/index \
     DOCINTEL_PORT=8080
 USER docintel
