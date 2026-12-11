@@ -71,11 +71,12 @@ passages, indexed in about a minute on a laptop. A search over all of them took 
 
 | | Who | Example question |
 |---|---|---|
+| ⚖️ | **Large EU laws** | *"Where does the AI Act define high-risk systems? Give me the article text."* |
+| 🛡️ | **NIS-2** | *"What must we report to the BSI, and by when? Cite the guidance."* |
+| 🏭 | **KRITIS** | *"Which thresholds in the BSI-KritisV apply to our sector? What do we submit under § 8a BSIG?"* |
+| 📦 | **Large PDF collections** | *"Which of our 3,000 contracts mention a liability cap? Quote the clause."* |
 | 🎓 | **Thesis & coursework** | *"Which of my sources define 'digital sovereignty'? Quote each definition with page."* |
 | 🔬 | **Research** | *"Which papers report results on transformer pruning, and with what numbers?"* |
-| ⚖️ | **Large EU laws** | *"Where does the AI Act define high-risk systems? Give me the article text."* |
-| 🛡️ | **NIS-2 & compliance** | *"What must we report to the BSI, and by when? Cite the guidance."* |
-| 🏢 | **Internal knowledge** | *"What does our security policy say about remote access?"* |
 
 ➡️ Walkthroughs with real queries: **[docs/use-cases.md](docs/use-cases.md)**
 
