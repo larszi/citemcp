@@ -33,7 +33,7 @@ struct Cli {
     #[arg(long, env = "CITEMCP_TRANSPORT", value_enum, default_value = "stdio")]
     transport: Transport,
     /// Address for the HTTP transport.
-    #[arg(long, env = "CITEMCP_LISTEN", default_value = "127.0.0.1:8080")]
+    #[arg(long, env = "CITEMCP_LISTEN", default_value = "127.0.0.1:8090")]
     listen: String,
     /// Optional API key; when set, HTTP requests need `Authorization: Bearer <key>`.
     #[arg(long, env = "CITEMCP_API_KEY", hide_env_values = true)]

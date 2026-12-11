@@ -15,13 +15,13 @@ No document content leaves your machine.
 
 ```sh
 podman build -t citemcp .          # or: docker build -f Containerfile -t citemcp .
-podman run -d --name citemcp -p 127.0.0.1:8080:8080 \
+podman run -d --name citemcp -p 127.0.0.1:8090:8090 \
   -v /path/to/docs:/data:ro \
   -v citemcp-index:/index \
   citemcp
 ```
 
-The MCP endpoint is now `http://localhost:8080/mcp` (health check: `/health`).
+The MCP endpoint is now `http://localhost:8090/mcp` (health check: `/health`).
 The server answers immediately and indexes in the background; only changed files are
 re-indexed after a restart.
 
@@ -37,7 +37,7 @@ OpenCode (`opencode.json`):
   "mcp": {
     "citemcp": {
       "type": "remote",
-      "url": "http://localhost:8080/mcp",
+      "url": "http://localhost:8090/mcp",
       "headers": { "Authorization": "Bearer <secret>" }
     }
   }
@@ -47,7 +47,7 @@ OpenCode (`opencode.json`):
 Claude Code:
 
 ```sh
-claude mcp add --transport http citemcp http://localhost:8080/mcp \
+claude mcp add --transport http citemcp http://localhost:8090/mcp \
   --header "Authorization: Bearer <secret>"
 ```
 
@@ -73,7 +73,7 @@ passages with page numbers."*
 | Flag | Env | Default (binary) | Default (container) |
 |---|---|---|---|
 | `--transport stdio\|http` | `CITEMCP_TRANSPORT` | `stdio` | `http` |
-| `--listen ADDR` | `CITEMCP_LISTEN` | `127.0.0.1:8080` | `0.0.0.0:8080` |
+| `--listen ADDR` | `CITEMCP_LISTEN` | `127.0.0.1:8090` | `0.0.0.0:8090` |
 | `--api-key KEY` | `CITEMCP_API_KEY` | none | none |
 | `--allowed-hosts H1,H2` | `CITEMCP_ALLOWED_HOSTS` | localhost only | localhost only |
 | `--index-dir DIR` | `CITEMCP_INDEX_DIR` | `<docs>/.citemcp` | `/index` |

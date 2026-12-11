@@ -1,6 +1,6 @@
 # Release image. Build: podman build -t citemcp .   (docker build -f Containerfile . also works)
-# Run:   podman run -d -p 127.0.0.1:8080:8080 -v /path/to/docs:/data:ro -v citemcp-index:/index citemcp
-#        MCP endpoint: http://localhost:8080/mcp   (set CITEMCP_API_KEY to require a bearer token)
+# Run:   podman run -d -p 127.0.0.1:8090:8090 -v /path/to/docs:/data:ro -v citemcp-index:/index citemcp
+#        MCP endpoint: http://localhost:8090/mcp   (set CITEMCP_API_KEY to require a bearer token)
 
 FROM docker.io/library/rust:1-bookworm AS build
 WORKDIR /src
@@ -22,10 +22,10 @@ COPY --from=pdfium /pdfium/lib/libpdfium.so /usr/local/lib/
 COPY --from=build /src/target/release/citemcp /usr/local/bin/citemcp
 ENV PDFIUM_DYNAMIC_LIB_PATH=/usr/local/lib \
     CITEMCP_TRANSPORT=http \
-    CITEMCP_LISTEN=0.0.0.0:8080 \
+    CITEMCP_LISTEN=0.0.0.0:8090 \
     CITEMCP_INDEX_DIR=/index
 USER citemcp
 VOLUME ["/data", "/index"]
-EXPOSE 8080
+EXPOSE 8090
 ENTRYPOINT ["citemcp"]
 CMD ["/data"]

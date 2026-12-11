@@ -18,4 +18,6 @@ One file per decision, numbered, never rewritten. To change a decision, add a ne
 | 0011 | Container + Streamable HTTP as the default way to run | Accepted |
 | 0012 | Product name: CiteMCP | Accepted |
 
+Note: the default port changed from 8080 to 8090 after ADR 0011 (avoids clashing with common local LLM servers such as llama.cpp).
+
 Template: `0000-template.md`.

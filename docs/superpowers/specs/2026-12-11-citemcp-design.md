@@ -177,7 +177,7 @@ Required: `<path>`. Optional flags/env vars:
 | Flag | Env | Default |
 |---|---|---|
 | `--transport stdio\|http` | `CITEMCP_TRANSPORT` | stdio for binary, http in Docker image |
-| `--listen` | `CITEMCP_LISTEN` | 127.0.0.1:8080 (0.0.0.0:8080 in the image) |
+| `--listen` | `CITEMCP_LISTEN` | 127.0.0.1:8090 (0.0.0.0:8090 in the image) |
 | `--index-dir` | `CITEMCP_INDEX_DIR` | `<path>/.citemcp` |
 | `--no-ocr` | `CITEMCP_OCR=0` | OCR on |
 | `--workers` | `CITEMCP_WORKERS` | CPU cores |
