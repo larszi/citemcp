@@ -62,9 +62,10 @@ That works for one or two documents. It breaks down for real collections:
 | The model paraphrases from memory of the upload; page numbers are often guessed | Every quote is cut from the stored text and mapped to file, page and character range |
 | Documents go to a cloud service | Everything stays on your machine |
 
-Real example: 65 PDFs of EU and BSI documents on NIS-2 (German and English, one-pagers
-up to the 400-page directive) → about 2,500 searchable passages, indexed in about a
-minute on a laptop, each search answered in milliseconds.
+Real example: 65 PDFs of EU and BSI documents on NIS-2 (German and English, from
+one-pagers to a 310-page document, about 1,600 pages in total) → about 2,500 searchable
+passages, indexed in about a minute on a laptop. A search over all of them took about
+3 ms on the server.
 
 ## Use cases
 
