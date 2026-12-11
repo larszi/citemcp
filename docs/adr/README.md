@@ -15,5 +15,6 @@ One file per decision, numbered, never rewritten. To change a decision, add a ne
 | 0008 | Light relationship graph in SQLite | Accepted |
 | 0009 | Nix for dev shell, builds and Docker image | Superseded by 0010 |
 | 0010 | Releases via cargo and Containerfile; Nix for the dev shell only | Accepted |
+| 0011 | Container + Streamable HTTP as the default way to run | Accepted |
 
 Template: `0000-template.md`.

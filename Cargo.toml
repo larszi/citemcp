@@ -21,8 +21,9 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 tantivy = "0.27"
 whatlang = "0.18"
 rayon = "1"
-rmcp = { version = "3.13", features = ["server", "macros", "transport-io"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+rmcp = { version = "3.13", features = ["server", "macros", "transport-io", "transport-streamable-http-server"] }
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 clap = { version = "4.6", features = ["derive", "env"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 docintel-server = { path = "crates/server" }

@@ -177,7 +177,7 @@ Required: `<path>`. Optional flags/env vars:
 | Flag | Env | Default |
 |---|---|---|
 | `--transport stdio\|http` | `DOCINTEL_TRANSPORT` | stdio for binary, http in Docker image |
-| `--port` | `DOCINTEL_PORT` | 8080 |
+| `--listen` | `DOCINTEL_LISTEN` | 127.0.0.1:8080 (0.0.0.0:8080 in the image) |
 | `--index-dir` | `DOCINTEL_INDEX_DIR` | `<path>/.docintel` |
 | `--no-ocr` | `DOCINTEL_OCR=0` | OCR on |
 | `--workers` | `DOCINTEL_WORKERS` | CPU cores |

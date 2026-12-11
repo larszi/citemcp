@@ -1,5 +1,6 @@
 # Release image. Build: podman build -t docintel .   (docker build -f Containerfile . also works)
-# Run:   podman run -i --rm -v /path/to/docs:/data:ro -v docintel-index:/index docintel
+# Run:   podman run -d -p 127.0.0.1:8080:8080 -v /path/to/docs:/data:ro -v docintel-index:/index docintel
+#        MCP endpoint: http://localhost:8080/mcp   (set DOCINTEL_API_KEY to require a bearer token)
 
 FROM docker.io/library/rust:1-bookworm AS build
 WORKDIR /src
@@ -19,11 +20,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && mkdir /index && chown docintel /index
 COPY --from=pdfium /pdfium/lib/libpdfium.so /usr/local/lib/
 COPY --from=build /src/target/release/docintel /usr/local/bin/docintel
-# HTTP transport arrives in Plan 6; until then only stdio is supported (run with -i).
 ENV PDFIUM_DYNAMIC_LIB_PATH=/usr/local/lib \
-    DOCINTEL_TRANSPORT=stdio \
-    DOCINTEL_INDEX_DIR=/index \
-    DOCINTEL_PORT=8080
+    DOCINTEL_TRANSPORT=http \
+    DOCINTEL_LISTEN=0.0.0.0:8080 \
+    DOCINTEL_INDEX_DIR=/index
 USER docintel
 VOLUME ["/data", "/index"]
 EXPOSE 8080

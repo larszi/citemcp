@@ -9,6 +9,8 @@ use docintel_server::DocIntelServer;
 use rmcp::ServiceExt;
 use tracing_subscriber::EnvFilter;
 
+mod http;
+
 #[derive(Clone, Copy, Debug, ValueEnum)]
 enum Transport {
     Stdio,
@@ -30,6 +32,15 @@ struct Cli {
     /// MCP transport.
     #[arg(long, env = "DOCINTEL_TRANSPORT", value_enum, default_value = "stdio")]
     transport: Transport,
+    /// Address for the HTTP transport.
+    #[arg(long, env = "DOCINTEL_LISTEN", default_value = "127.0.0.1:8080")]
+    listen: String,
+    /// Optional API key; when set, HTTP requests need `Authorization: Bearer <key>`.
+    #[arg(long, env = "DOCINTEL_API_KEY", hide_env_values = true)]
+    api_key: Option<String>,
+    /// Extra allowed `Host` names for HTTP (comma-separated), besides localhost.
+    #[arg(long, env = "DOCINTEL_ALLOWED_HOSTS", value_delimiter = ',')]
+    allowed_hosts: Vec<String>,
 }
 
 #[tokio::main]
@@ -44,9 +55,6 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let cli = Cli::parse();
-    if let Transport::Http = cli.transport {
-        bail!("http transport is not yet supported; use --transport stdio");
-    }
     if !cli.path.is_dir() {
         bail!("{} is not a directory", cli.path.display());
     }
@@ -76,6 +84,13 @@ async fn main() -> anyhow::Result<()> {
             tracing::error!("full scan failed: {e:#}");
         }
     });
+
+    if let Transport::Http = cli.transport {
+        let result = http::serve(engine.clone(), &cli.listen, cli.api_key, cli.allowed_hosts).await;
+        engine.cancel();
+        result?;
+        std::process::exit(0);
+    }
 
     let service = DocIntelServer::new(engine.clone())
         .serve(rmcp::transport::stdio())
