@@ -58,14 +58,17 @@ pub fn scan(
         if dir.canonicalize().is_ok_and(|d| d.starts_with(&index_dir)) {
             continue;
         }
-        let mark_unreadable = |dirs: &mut Vec<String>, e: &io::Error| {
-            tracing::warn!("skipping unreadable directory {}: {e}", dir.display());
-            dirs.push(format!("{rel_dir}/"));
+        let mark_unreadable = |dirs: &mut Vec<String>, e: io::Error| {
+            let msg = e.to_string();
+            let prefix = unreadable_prefix(&rel_dir, e)?;
+            tracing::warn!("skipping unreadable directory {}: {msg}", dir.display());
+            dirs.push(prefix);
+            io::Result::Ok(())
         };
         let entries = match entries.map_or_else(|| std::fs::read_dir(&dir), Ok) {
             Ok(it) => it,
             Err(e) => {
-                mark_unreadable(&mut unreadable_dirs, &e);
+                mark_unreadable(&mut unreadable_dirs, e)?;
                 continue;
             }
         };
@@ -73,7 +76,7 @@ pub fn scan(
             let entry = match entry {
                 Ok(en) => en,
                 Err(e) => {
-                    mark_unreadable(&mut unreadable_dirs, &e);
+                    mark_unreadable(&mut unreadable_dirs, e)?;
                     continue;
                 }
             };
@@ -120,17 +123,36 @@ pub fn scan(
             }
         }
     }
-    diff.deleted = known
+    diff.deleted = deleted_ids(known, &seen, &unreadable_dirs);
+    diff.new_or_changed
+        .sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
+    Ok(diff)
+}
+
+/// Prefix protecting everything under an unreadable directory. An error while
+/// reading the root itself (`rel_dir == ""`) is a hard error.
+fn unreadable_prefix(rel_dir: &str, e: io::Error) -> io::Result<String> {
+    if rel_dir.is_empty() {
+        return Err(e);
+    }
+    Ok(format!("{rel_dir}/"))
+}
+
+/// Known doc ids neither seen on disk nor under an unreadable directory, sorted.
+fn deleted_ids(
+    known: &HashMap<String, KnownDoc>,
+    seen: &HashSet<String>,
+    unreadable_dirs: &[String],
+) -> Vec<String> {
+    let mut out: Vec<String> = known
         .iter()
         .filter(|(id, k)| {
             !seen.contains(*id) && !unreadable_dirs.iter().any(|d| k.path.starts_with(d))
         })
         .map(|(id, _)| id.clone())
         .collect();
-    diff.deleted.sort();
-    diff.new_or_changed
-        .sort_by(|a, b| a.rel_path.cmp(&b.rel_path));
-    Ok(diff)
+    out.sort();
+    out
 }
 
 fn is_supported(path: &Path) -> bool {
@@ -148,6 +170,39 @@ fn hash_file(path: &Path) -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn known(paths: &[&str]) -> HashMap<String, KnownDoc> {
+        paths
+            .iter()
+            .map(|p| {
+                (
+                    doc_id_for(p),
+                    KnownDoc {
+                        path: p.to_string(),
+                        hash: "h".into(),
+                    },
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn root_read_error_is_hard_error() {
+        let e = unreadable_prefix("", io::Error::other("boom")).unwrap_err();
+        assert_eq!(e.to_string(), "boom");
+        assert_eq!(
+            unreadable_prefix("a/b", io::Error::other("x")).unwrap(),
+            "a/b/"
+        );
+    }
+
+    #[test]
+    fn unreadable_prefix_protects_only_its_subtree() {
+        let k = known(&["closed/x.txt", "closedness.txt", "seen.txt"]);
+        let seen = HashSet::from([doc_id_for("seen.txt")]);
+        let deleted = deleted_ids(&k, &seen, &["closed/".to_string()]);
+        assert_eq!(deleted, vec![doc_id_for("closedness.txt")]);
+    }
 
     #[test]
     fn extension_check_is_case_insensitive() {
