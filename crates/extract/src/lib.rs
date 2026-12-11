@@ -5,7 +5,10 @@ use std::path::Path;
 pub use docintel_core::line_col;
 use docintel_core::ExtractedDoc;
 
+mod pdf;
 mod text;
+
+pub use pdf::{extract_pdf, needs_ocr, PdfPageReport};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ExtractError {
@@ -26,6 +29,7 @@ pub fn extract(path: &Path) -> Result<ExtractedDoc, ExtractError> {
     match ext.as_deref() {
         Some("txt") => text::extract_text(path, false),
         Some("md") => text::extract_text(path, true),
+        Some("pdf") => extract_pdf(path).map(|(doc, _)| doc),
         _ => Err(ExtractError::Unsupported),
     }
 }

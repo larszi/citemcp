@@ -16,4 +16,5 @@ thiserror = "2"
 anyhow = "1"
 tracing = "0.1"
 tempfile = "3"
+pdfium-render = "0.9"
 docintel-core = { path = "crates/core" }
