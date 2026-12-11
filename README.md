@@ -1,8 +1,6 @@
 <div align="center">
 
-# CiteMCP
-
-**AI document search with exact citations**
+<img src="docs/assets/banner.webp" alt="CiteMCP — AI document search with exact citations" width="100%">
 
 Let Claude, OpenCode and other AI assistants search your PDFs —
 and quote them with file, page and position. Runs locally.
