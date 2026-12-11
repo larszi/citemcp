@@ -47,6 +47,9 @@ async fn main() -> anyhow::Result<()> {
     if let Transport::Http = cli.transport {
         bail!("http transport is not yet supported; use --transport stdio");
     }
+    if !cli.path.is_dir() {
+        bail!("{} is not a directory", cli.path.display());
+    }
     let index_dir = match cli.index_dir {
         Some(d) => d,
         None => {

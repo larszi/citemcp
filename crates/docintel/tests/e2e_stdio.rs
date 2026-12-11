@@ -82,6 +82,11 @@ async fn stdio_search_returns_verifiable_citation() {
     .await;
     let hits = res["hits"].as_array().unwrap();
     assert!(!hits.is_empty(), "no hits: {res}");
+    let docs: std::collections::HashSet<&str> = hits
+        .iter()
+        .map(|h| h["citation"]["doc_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(docs.len(), 2, "expected hits from both fixtures: {res}");
     for hit in hits {
         let c = &hit["citation"];
         let quote = c["quote"].as_str().unwrap();
@@ -96,6 +101,11 @@ async fn stdio_search_returns_verifiable_citation() {
         let (s, e) = (
             c["char_start"].as_u64().unwrap() as usize,
             c["char_end"].as_u64().unwrap() as usize,
+        );
+        assert!(
+            s <= e && e <= text.len(),
+            "bad range {s}..{e} for page of {} chars",
+            text.len()
         );
         let slice: String = text[s..e].iter().collect();
         assert_eq!(slice, quote);
