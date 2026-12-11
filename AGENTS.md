@@ -25,7 +25,10 @@ nix develop -c cargo fmt --all
 podman build -t citemcp .        # release image (Containerfile)
 ```
 
-All three cargo commands must pass before every commit.
+All three cargo commands must pass before every commit. CI (`.github/workflows/ci.yml`)
+additionally runs `nix flake check`, `cargo deny check` (licenses/advisories, config in
+`deny.toml`), `cargo doc` with `-D warnings`, and builds plus smoke-tests the container.
+New dependencies must use a license allowed in `deny.toml`.
 
 ## Layout
 

@@ -1,5 +1,7 @@
 # CiteMCP — AI document search with exact citations
 
+[![CI](https://github.com/larszi/citemcp/actions/workflows/ci.yml/badge.svg)](https://github.com/larszi/citemcp/actions/workflows/ci.yml)
+
 Let Claude, OpenCode and other AI assistants search your PDFs and quote them with
 page and position. Runs locally.
 

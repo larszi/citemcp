@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  lint:
+    name: Lint (fmt, clippy, flake, deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: Swatinem/rust-cache@v2
+      - name: nix flake check
+        run: nix flake check
+      - name: rustfmt
+        run: nix develop -c cargo fmt --all -- --check
+      - name: clippy
+        run: nix develop -c cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: cargo-deny (licenses, advisories, bans, sources)
+        run: nix develop -c cargo deny check
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test
+        run: nix develop -c cargo test --workspace --locked
+      - name: doc build (warnings are errors)
+        run: nix develop -c cargo doc --workspace --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  container:
+    name: Container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build Containerfile
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          load: true
+          tags: citemcp:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test (HTTP /health and MCP initialize)
+        run: |
+          mkdir -p /tmp/docs && cp tests/fixtures/*.txt tests/fixtures/*.md /tmp/docs/
+          docker run -d --name citemcp -p 127.0.0.1:8090:8090 -v /tmp/docs:/data:ro citemcp:ci
+          for i in $(seq 30); do curl -fs localhost:8090/health && break; sleep 1; done
+          curl -fs -X POST localhost:8090/mcp \
+            -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            | grep -q '"serverInfo"'
+      - name: Container logs
+        if: always()
+        run: docker logs citemcp || true

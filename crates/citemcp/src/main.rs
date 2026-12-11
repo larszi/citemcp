@@ -23,7 +23,7 @@ enum Transport {
 struct Cli {
     /// Folder containing the documents to index.
     path: PathBuf,
-    /// Where to store the index (default: <PATH>/.citemcp).
+    /// Where to store the index (default: `<PATH>/.citemcp`).
     #[arg(long, env = "CITEMCP_INDEX_DIR")]
     index_dir: Option<PathBuf>,
     /// Number of indexing worker threads (default: number of CPUs).

@@ -20,7 +20,7 @@
         rust = pkgs.rust-bin.stable.latest.default.override {
           extensions = [ "rust-src" "rust-analyzer" "clippy" "rustfmt" ];
         };
-        pdfium = pkgs.pdfium-binaries;
+        pdfium = pkgs.pdfium;
       in
       {
         devShells.default = pkgs.mkShell {
