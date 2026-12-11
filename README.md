@@ -35,11 +35,12 @@ AI:   "Besonders wichtige" und "wichtige Einrichtungen" müssen dem BSI erheblic
 ## Quick start
 
 ```sh
-git clone https://github.com/larszi/citemcp && cd citemcp
-podman build -t citemcp .            # or docker build -f Containerfile -t citemcp .
 podman run -d --name citemcp -p 127.0.0.1:8090:8090 \
-  -v /path/to/your/docs:/data:ro -v citemcp-index:/index citemcp
+  -v /path/to/your/docs:/data:ro -v citemcp-index:/index \
+  ghcr.io/larszi/citemcp:latest        # docker works the same way
 ```
+
+Image for amd64 and arm64. Build it yourself with `podman build -t citemcp .`
 
 Add `http://localhost:8090/mcp` to your AI client:
 
@@ -68,7 +69,7 @@ You:  Download the official NIS-2 directive (EUR-Lex, EN and DE), the German BSI
 
 ```sh
 podman run -d --name nis2 -p 127.0.0.1:8090:8090 \
-  -v ~/Documents/nis2:/data:ro -v nis2-index:/index citemcp
+  -v ~/Documents/nis2:/data:ro -v nis2-index:/index ghcr.io/larszi/citemcp
 ```
 
 ```text
@@ -104,7 +105,7 @@ server (`eu-laws`, `thesis`, `contracts`), so answers never mix sources.
 
 ```sh
 podman run -d --name thesis -p 127.0.0.1:8091:8090 \
-  -v ~/Thesis/sources:/data:ro -v thesis-index:/index citemcp
+  -v ~/Thesis/sources:/data:ro -v thesis-index:/index ghcr.io/larszi/citemcp
 ```
 
 More scenarios (EU laws, NIS-2, KRITIS, large archives, theses, research):

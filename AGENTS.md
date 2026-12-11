@@ -73,3 +73,14 @@ Dependency direction: `core` ← everything; `server` → `engine` → `extract`
 Binary defaults to stdio; the container defaults to HTTP on `0.0.0.0:8090`, endpoint `/mcp`,
 health `/health`, index in `/index`, docs in `/data`. Optional `CITEMCP_API_KEY` enforces
 `Authorization: Bearer`.
+
+## Releases
+
+1. Bump `version` in the root `Cargo.toml`, run `cargo build` to update `Cargo.lock`, commit.
+2. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. `.github/workflows/release.yml` checks the tag matches the Cargo version, smoke-tests
+   the image, pushes `ghcr.io/larszi/citemcp:{X.Y.Z, X.Y, latest}` (amd64 + arm64) and
+   creates a GitHub Release. Every push to `main` publishes `:edge`.
+
+Rust and pdfium versions are pinned in `Containerfile` (`RUST_VERSION`, `PDFIUM_RELEASE`);
+bump them deliberately.
