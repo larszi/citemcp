@@ -205,6 +205,14 @@ Required: `<path>`. Optional flags/env vars:
 Verified in current docs: rmcp (tools, stdio, Streamable HTTP, image content), pdfium-render (char bounds, rendering, runtime binding), tantivy features list.
 **To verify during planning:** tantivy `MoreLikeThisQuery` API, ocrs API and model distribution, licences of all crates (pdfium is BSD/Apache-style).
 
+## 10a. Developer tooling
+
+All developer tooling is provided by **Nix** (a `flake.nix` with a `devShell`); contributors install nothing else.
+
+- The dev shell provides: a pinned Rust toolchain (rustc, cargo, clippy, rustfmt, rust-analyzer), libpdfium (with `PDFIUM_DYNAMIC_LIB_PATH` set), the ocrs model files, SQLite CLI, and test helpers (e.g. an MCP inspector client).
+- `flake.lock` pins every version, so all developers and CI use identical tools.
+- CI runs inside the same dev shell (`nix develop -c cargo test`).
+
 ## 11. Testing
 
 - **Unit:** chunk offsets, fragment→document offset mapping, char-box → line-box merging, identifier normalization, quote normalization/matching.
