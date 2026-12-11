@@ -17,7 +17,8 @@ One file per decision, numbered, never rewritten. To change a decision, add a ne
 | 0010 | Releases via cargo and Containerfile; Nix for the dev shell only | Accepted |
 | 0011 | Container + Streamable HTTP as the default way to run | Accepted |
 | 0012 | Product name: CiteMCP | Accepted |
-| 0013 | Publish container images to GHCR | Accepted |
+| 0013 | Publish container images to GHCR | Superseded by 0014 |
+| 0014 | Tag-only releases with binaries, SBOMs and checksums | Accepted |
 
 Note: the default port changed from 8080 to 8090 after ADR 0011 (avoids clashing with common local LLM servers such as llama.cpp).
 

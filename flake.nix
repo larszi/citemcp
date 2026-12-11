@@ -30,6 +30,8 @@
             pkgs.sqlite
             pkgs.cargo-nextest
             pkgs.cargo-deny
+            pkgs.actionlint
+            pkgs.shellcheck
             pkgs.nodejs # for `npx @modelcontextprotocol/inspector`
           ];
           PDFIUM_DYNAMIC_LIB_PATH = "${pdfium}/lib";

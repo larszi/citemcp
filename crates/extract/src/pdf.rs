@@ -18,11 +18,34 @@ fn pdf_err(e: impl std::fmt::Display) -> ExtractError {
     ExtractError::Pdf(e.to_string())
 }
 
+/// Directories searched for libpdfium, in order: `PDFIUM_DYNAMIC_LIB_PATH`, the
+/// directory of the running executable (release archives ship the library next to
+/// the binary), then the current directory. The system library path is the last resort.
+fn pdfium_dirs(env: Option<String>, exe: Option<std::path::PathBuf>) -> Vec<String> {
+    let mut dirs: Vec<String> = env.into_iter().collect();
+    if let Some(dir) = exe.as_deref().and_then(std::path::Path::parent) {
+        dirs.push(dir.to_string_lossy().into_owned());
+    }
+    dirs.push("./".into());
+    dirs
+}
+
 fn bind() -> Result<Pdfium, ExtractError> {
-    let dir = std::env::var("PDFIUM_DYNAMIC_LIB_PATH").unwrap_or_else(|_| "./".into());
-    match Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path(&dir))
-        .or_else(|_| Pdfium::bind_to_system_library())
-    {
+    let dirs = pdfium_dirs(
+        std::env::var("PDFIUM_DYNAMIC_LIB_PATH").ok(),
+        std::env::current_exe().ok(),
+    );
+    let bound = dirs
+        .iter()
+        .map(|d| Pdfium::bind_to_library(Pdfium::pdfium_platform_library_name_at_path(d)))
+        .find(|r| {
+            matches!(
+                r,
+                Ok(_) | Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized)
+            )
+        })
+        .unwrap_or_else(Pdfium::bind_to_system_library);
+    match bound {
         Ok(b) => Ok(Pdfium::new(b)),
         // Bindings are a process-wide singleton; `default()` re-attaches to them.
         Err(PdfiumError::PdfiumLibraryBindingsAlreadyInitialized) => Ok(Pdfium::default()),
@@ -126,6 +149,21 @@ pub fn extract_pdf(path: &Path) -> Result<(ExtractedDoc, Vec<PdfPageReport>), Ex
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pdfium_dirs_order_env_exe_cwd() {
+        let dirs = pdfium_dirs(
+            Some("/opt/pdfium/lib".into()),
+            Some("/usr/local/bin/citemcp".into()),
+        );
+        assert_eq!(dirs, vec!["/opt/pdfium/lib", "/usr/local/bin", "./"]);
+    }
+
+    #[test]
+    fn pdfium_dirs_without_env() {
+        let dirs = pdfium_dirs(None, Some("/srv/citemcp/citemcp".into()));
+        assert_eq!(dirs, vec!["/srv/citemcp", "./"]);
+    }
 
     fn page(text: &str) -> PageText {
         PageText {

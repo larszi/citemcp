@@ -1,7 +1,7 @@
 # 0013. Publish container images to GHCR
 
 Date: 2026-12-11
-Status: Accepted
+Status: Superseded by 0014
 
 ## Context
 Users should run CiteMCP without cloning or building. Code and CI live on GitHub.

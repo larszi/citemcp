@@ -19,20 +19,26 @@
 
 ## Running without a container
 
+Download `citemcp-<version>-linux-<arch>.tar.gz` from the
+[releases](https://github.com/larszi/citemcp/releases), check it, and unpack it:
+
 ```sh
-nix develop -c cargo build --release
+sha256sum -c SHA256SUMS --ignore-missing
+tar -xzf citemcp-0.1.0-linux-x86_64.tar.gz
+./citemcp-0.1.0-linux-x86_64/citemcp /path/to/docs --transport http
 ```
 
-The binary loads `libpdfium` at runtime: set `PDFIUM_DYNAMIC_LIB_PATH` to its directory
-([prebuilt binaries](https://github.com/bblanchon/pdfium-binaries); the Nix shell sets it).
-Let your client start it over stdio:
+The archive ships `libpdfium.so` next to the binary, which is found automatically.
+To use another copy, set `PDFIUM_DYNAMIC_LIB_PATH` to its directory. Lookup order:
+`PDFIUM_DYNAMIC_LIB_PATH`, the binary's directory, the current directory, system paths.
+
+For clients that start servers themselves, use stdio:
 
 ```json
-{ "command": "/abs/path/to/citemcp", "args": ["/path/to/docs"],
-  "env": { "PDFIUM_DYNAMIC_LIB_PATH": "/abs/path/to/pdfium/lib" } }
+{ "command": "/abs/path/to/citemcp", "args": ["/path/to/docs"] }
 ```
 
-or serve HTTP locally: `citemcp /path/to/docs --transport http`.
+To build from source: `nix develop -c cargo build --release` (the Nix shell provides pdfium).
 
 ## Development
 

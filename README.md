@@ -40,7 +40,8 @@ podman run -d --name citemcp -p 127.0.0.1:8090:8090 \
   ghcr.io/larszi/citemcp:latest        # docker works the same way
 ```
 
-Image for amd64 and arm64. Build it yourself with `podman build -t citemcp .`
+Image for amd64 and arm64. Prefer a plain binary? Grab it from the
+[releases](https://github.com/larszi/citemcp/releases) (see [configuration](docs/configuration.md)).
 
 Add `http://localhost:8090/mcp` to your AI client:
 
