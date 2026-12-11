@@ -26,25 +26,57 @@ pub struct ScanDiff {
     pub deleted: Vec<String>,
 }
 
+/// What the store already knows about a document.
+#[derive(Clone, Debug)]
+pub struct KnownDoc {
+    /// Root-relative path with `/` separators.
+    pub path: String,
+    pub hash: String,
+}
+
 /// Walk `root` (no symlinks, no hidden entries, nothing under `index_dir`) and
-/// diff supported files against `known` (doc_id -> hash).
+/// diff supported files against `known` (doc_id -> known doc).
+///
+/// Only an unreadable `root` is an error. Unreadable subdirectories and files are
+/// skipped with a warning; known documents under them are not reported as deleted.
 pub fn scan(
     root: &Path,
     index_dir: &Path,
-    known: &HashMap<String, String>,
+    known: &HashMap<String, KnownDoc>,
 ) -> io::Result<ScanDiff> {
     let index_dir = index_dir
         .canonicalize()
         .unwrap_or_else(|_| index_dir.to_path_buf());
     let mut diff = ScanDiff::default();
+    // Doc ids seen on disk, including files that could not be hashed.
     let mut seen = HashSet::new();
-    let mut stack = vec![(root.to_path_buf(), String::new())];
-    while let Some((dir, rel_dir)) = stack.pop() {
+    // Rel paths (with trailing `/`) of directories that could not be fully read.
+    let mut unreadable_dirs: Vec<String> = Vec::new();
+    let root_entries = std::fs::read_dir(root)?;
+    let mut stack = vec![(root.to_path_buf(), String::new(), Some(root_entries))];
+    while let Some((dir, rel_dir, entries)) = stack.pop() {
         if dir.canonicalize().is_ok_and(|d| d.starts_with(&index_dir)) {
             continue;
         }
-        for entry in std::fs::read_dir(&dir)? {
-            let entry = entry?;
+        let mark_unreadable = |dirs: &mut Vec<String>, e: &io::Error| {
+            tracing::warn!("skipping unreadable directory {}: {e}", dir.display());
+            dirs.push(format!("{rel_dir}/"));
+        };
+        let entries = match entries.map_or_else(|| std::fs::read_dir(&dir), Ok) {
+            Ok(it) => it,
+            Err(e) => {
+                mark_unreadable(&mut unreadable_dirs, &e);
+                continue;
+            }
+        };
+        for entry in entries {
+            let entry = match entry {
+                Ok(en) => en,
+                Err(e) => {
+                    mark_unreadable(&mut unreadable_dirs, &e);
+                    continue;
+                }
+            };
             let name = entry.file_name();
             let Some(name) = name.to_str() else { continue };
             if name.starts_with('.') {
@@ -55,28 +87,45 @@ pub fn scan(
             } else {
                 format!("{rel_dir}/{name}")
             };
-            let ft = entry.file_type()?;
             let path = entry.path();
+            let ft = match entry.file_type() {
+                Ok(ft) => ft,
+                Err(e) => {
+                    tracing::warn!("skipping {}: {e}", path.display());
+                    // Unknown kind: protect both a file and a directory at this path.
+                    seen.insert(doc_id_for(&rel));
+                    unreadable_dirs.push(format!("{rel}/"));
+                    continue;
+                }
+            };
             if ft.is_dir() {
-                stack.push((path, rel));
+                stack.push((path, rel, None));
             } else if ft.is_file() && is_supported(&path) {
                 let doc_id = doc_id_for(&rel);
-                let hash = hash_file(&path)?;
-                if known.get(&doc_id) != Some(&hash) {
+                seen.insert(doc_id.clone());
+                let hash = match hash_file(&path) {
+                    Ok(h) => h,
+                    Err(e) => {
+                        tracing::warn!("skipping unreadable file {}: {e}", path.display());
+                        continue;
+                    }
+                };
+                if known.get(&doc_id).map(|k| &k.hash) != Some(&hash) {
                     diff.new_or_changed.push(FoundFile {
                         rel_path: rel,
                         abs_path: path,
                         hash,
                     });
                 }
-                seen.insert(doc_id);
             }
         }
     }
     diff.deleted = known
-        .keys()
-        .filter(|id| !seen.contains(*id))
-        .cloned()
+        .iter()
+        .filter(|(id, k)| {
+            !seen.contains(*id) && !unreadable_dirs.iter().any(|d| k.path.starts_with(d))
+        })
+        .map(|(id, _)| id.clone())
         .collect();
     diff.deleted.sort();
     diff.new_or_changed

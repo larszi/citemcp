@@ -11,7 +11,7 @@ use docintel_chunker::chunk_pages;
 use docintel_core::{doc_id_for, DocMeta};
 use docintel_extract::extract;
 use docintel_index::{analyzer_for, analyzers::FALLBACK, IndexedChunk, SearchIndex};
-use docintel_scanner::{scan, FoundFile};
+use docintel_scanner::{scan, FoundFile, KnownDoc};
 use docintel_store::{DocStatus, DocumentRow, Store};
 use rayon::prelude::*;
 
@@ -146,11 +146,19 @@ impl Engine {
         p.done.store(0, Ordering::SeqCst);
         p.failed.store(0, Ordering::SeqCst);
 
-        let known: HashMap<String, String> = self
+        let known: HashMap<String, KnownDoc> = self
             .store
             .documents()?
             .into_iter()
-            .map(|d| (d.id, d.hash))
+            .map(|d| {
+                (
+                    d.id,
+                    KnownDoc {
+                        path: d.path,
+                        hash: d.hash,
+                    },
+                )
+            })
             .collect();
         let diff = scan(&self.root, &self.index_dir, &known)?;
         for doc_id in &diff.deleted {

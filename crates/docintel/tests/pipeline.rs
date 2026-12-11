@@ -7,13 +7,28 @@ use std::sync::atomic::Ordering;
 
 use docintel::Engine;
 use docintel_core::doc_id_for;
-use docintel_scanner::scan;
+use docintel_scanner::{scan, KnownDoc};
 use docintel_store::DocStatus;
 
 fn write(root: &Path, rel: &str, content: &str) {
     let p = root.join(rel);
     fs::create_dir_all(p.parent().unwrap()).unwrap();
     fs::write(p, content).unwrap();
+}
+
+fn known_of(entries: &[(&str, &str)]) -> HashMap<String, KnownDoc> {
+    entries
+        .iter()
+        .map(|(path, hash)| {
+            (
+                doc_id_for(path),
+                KnownDoc {
+                    path: path.to_string(),
+                    hash: hash.to_string(),
+                },
+            )
+        })
+        .collect()
 }
 
 fn rels(diff: &docintel_scanner::ScanDiff) -> Vec<String> {
@@ -55,13 +70,11 @@ fn scan_reports_changed_and_deleted() {
     let root = tmp.path();
     write(root, "same.txt", "same");
     write(root, "changed.txt", "new content");
-    let mut known = HashMap::new();
-    known.insert(
-        doc_id_for("same.txt"),
-        blake3::hash(b"same").to_hex().to_string(),
-    );
-    known.insert(doc_id_for("changed.txt"), "oldhash".to_string());
-    known.insert(doc_id_for("gone.txt"), "h".to_string());
+    let known = known_of(&[
+        ("same.txt", blake3::hash(b"same").to_hex().as_ref()),
+        ("changed.txt", "oldhash"),
+        ("gone.txt", "h"),
+    ]);
     let diff = scan(root, &root.join("idx"), &known).unwrap();
     assert_eq!(rels(&diff), vec!["changed.txt"]);
     assert_eq!(diff.deleted, vec![doc_id_for("gone.txt")]);
@@ -166,4 +179,76 @@ fn rescan_after_delete_removes_doc() {
         .unwrap();
     assert!(hits.is_empty());
     assert_eq!(engine.index.num_chunks(), 1);
+}
+
+/// Set unix permissions; returns false if they are not enforced (e.g. running as root).
+#[cfg(unix)]
+fn restrict(path: &Path, mode: u32) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    if path.is_dir() {
+        fs::read_dir(path).is_err()
+    } else {
+        fs::File::open(path).is_err()
+    }
+}
+
+#[cfg(unix)]
+fn unrestrict(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let mode = if path.is_dir() { 0o755 } else { 0o644 };
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn scan_skips_unreadable_entries_and_continues() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    write(root, "ok.txt", "fine");
+    write(root, "locked.txt", "secret");
+    write(root, "closed/inner.txt", "hidden");
+    let enforced = restrict(&root.join("locked.txt"), 0o000);
+    let enforced = restrict(&root.join("closed"), 0o000) && enforced;
+    let result = scan(root, &root.join("idx"), &HashMap::new());
+    unrestrict(&root.join("closed"));
+    unrestrict(&root.join("locked.txt"));
+    if !enforced {
+        eprintln!("permissions not enforced (root?), skipping assertions");
+        return;
+    }
+    assert_eq!(rels(&result.unwrap()), vec!["ok.txt"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn known_docs_under_unreadable_entries_are_not_deleted() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    write(root, "locked.txt", "secret");
+    write(root, "closed/sub/inner.txt", "hidden");
+    let known = known_of(&[
+        ("locked.txt", "h1"),
+        ("closed/sub/inner.txt", "h2"),
+        ("closedness.txt", "h3"),
+    ]);
+    let enforced = restrict(&root.join("locked.txt"), 0o000);
+    let enforced = restrict(&root.join("closed"), 0o000) && enforced;
+    let result = scan(root, &root.join("idx"), &known);
+    unrestrict(&root.join("closed"));
+    unrestrict(&root.join("locked.txt"));
+    if !enforced {
+        eprintln!("permissions not enforced (root?), skipping assertions");
+        return;
+    }
+    let diff = result.unwrap();
+    assert!(diff.new_or_changed.is_empty());
+    assert_eq!(diff.deleted, vec![doc_id_for("closedness.txt")]);
+}
+
+#[test]
+fn scan_fails_if_root_unreadable() {
+    let tmp = tempfile::tempdir().unwrap();
+    let missing = tmp.path().join("nope");
+    assert!(scan(&missing, &tmp.path().join("idx"), &HashMap::new()).is_err());
 }
