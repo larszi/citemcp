@@ -115,3 +115,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 Design: `docs/superpowers/specs/`, decisions: `docs/adr/`.
+
+## License
+
+Apache-2.0, see [LICENSE](LICENSE).
