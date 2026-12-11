@@ -305,6 +305,20 @@ dependencies = [
 [[package]]
 name = "docintel"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "docintel-chunker",
+ "docintel-core",
+ "docintel-extract",
+ "docintel-index",
+ "docintel-scanner",
+ "docintel-store",
+ "pdfium-render",
+ "rayon",
+ "tempfile",
+ "whatlang",
+]
 
 [[package]]
 name = "docintel-chunker"
@@ -358,6 +372,11 @@ version = "0.1.0"
 [[package]]
 name = "docintel-scanner"
 version = "0.1.0"
+dependencies = [
+ "blake3",
+ "docintel-core",
+ "tempfile",
+]
 
 [[package]]
 name = "docintel-server"

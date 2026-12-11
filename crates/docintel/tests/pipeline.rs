@@ -1,0 +1,169 @@
+mod common;
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
+use std::sync::atomic::Ordering;
+
+use docintel::Engine;
+use docintel_core::doc_id_for;
+use docintel_scanner::scan;
+use docintel_store::DocStatus;
+
+fn write(root: &Path, rel: &str, content: &str) {
+    let p = root.join(rel);
+    fs::create_dir_all(p.parent().unwrap()).unwrap();
+    fs::write(p, content).unwrap();
+}
+
+fn rels(diff: &docintel_scanner::ScanDiff) -> Vec<String> {
+    let mut v: Vec<String> = diff
+        .new_or_changed
+        .iter()
+        .map(|f| f.rel_path.clone())
+        .collect();
+    v.sort();
+    v
+}
+
+#[test]
+fn scan_finds_supported_files_and_skips_index_dir() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    write(root, "a.txt", "alpha");
+    write(root, "sub/b.MD", "beta");
+    common::make_pdf(&root.join("sub/c.pdf"), &["gamma"]);
+    write(root, "ignored.docx", "x");
+    write(root, ".hidden/d.txt", "x");
+    write(root, ".e.txt", "x");
+    write(root, "idx/f.txt", "x");
+    let diff = scan(root, &root.join("idx"), &HashMap::new()).unwrap();
+    assert_eq!(rels(&diff), vec!["a.txt", "sub/b.MD", "sub/c.pdf"]);
+    assert!(diff.deleted.is_empty());
+    let a = diff
+        .new_or_changed
+        .iter()
+        .find(|f| f.rel_path == "a.txt")
+        .unwrap();
+    assert_eq!(a.abs_path, root.join("a.txt"));
+    assert_eq!(a.hash, blake3::hash(b"alpha").to_hex().to_string());
+}
+
+#[test]
+fn scan_reports_changed_and_deleted() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    write(root, "same.txt", "same");
+    write(root, "changed.txt", "new content");
+    let mut known = HashMap::new();
+    known.insert(
+        doc_id_for("same.txt"),
+        blake3::hash(b"same").to_hex().to_string(),
+    );
+    known.insert(doc_id_for("changed.txt"), "oldhash".to_string());
+    known.insert(doc_id_for("gone.txt"), "h".to_string());
+    let diff = scan(root, &root.join("idx"), &known).unwrap();
+    assert_eq!(rels(&diff), vec!["changed.txt"]);
+    assert_eq!(diff.deleted, vec![doc_id_for("gone.txt")]);
+}
+
+#[test]
+fn full_scan_indexes_and_search_finds() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    write(&root, "a.txt", "Schadensersatzpflicht des Herstellers");
+    common::make_pdf(&root.join("b.pdf"), &[
+        "Liability for damages caused by defective products is governed by the law of the country where the harm occurred.",
+    ]);
+    let engine = Engine::open(&root, &tmp.path().join("idx")).unwrap();
+    engine.run_full_scan(2).unwrap();
+
+    let docs = engine.store.documents().unwrap();
+    assert_eq!(docs.len(), 2);
+    assert!(
+        docs.iter().all(|d| d.status == DocStatus::Ready),
+        "{docs:?}"
+    );
+    let b = docs.iter().find(|d| d.path == "b.pdf").unwrap();
+    assert_eq!(b.lang.as_deref(), Some("text_en"));
+    assert_eq!(engine.progress.total.load(Ordering::SeqCst), 2);
+    assert_eq!(engine.progress.done.load(Ordering::SeqCst), 2);
+    assert_eq!(engine.progress.failed.load(Ordering::SeqCst), 0);
+    assert!(!engine.progress.running.load(Ordering::SeqCst));
+
+    let hits = engine
+        .index
+        .search(&["damage".to_string()], 10, 0, None)
+        .unwrap();
+    let b_id = doc_id_for("b.pdf");
+    let hit = hits
+        .iter()
+        .find(|h| h.doc_id == b_id)
+        .expect("hit in b.pdf");
+    let chunk = engine.store.chunk(&hit.chunk_id).unwrap().unwrap();
+    let (s, e) = hit.spans[0];
+    let cit = engine
+        .store
+        .citation(
+            &b_id,
+            chunk.page_no,
+            chunk.page_char_start + s,
+            chunk.page_char_start + e,
+        )
+        .unwrap();
+    assert!(!cit.boxes.is_empty());
+    assert_eq!(cit.quote, "damages");
+}
+
+#[test]
+fn corrupt_file_marked_failed_others_ready() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    write(&root, "good.txt", "perfectly fine text");
+    write(&root, "bad.pdf", "this is not a pdf");
+    let engine = Engine::open(&root, &tmp.path().join("idx")).unwrap();
+    engine.run_full_scan(2).unwrap();
+
+    let bad = engine
+        .store
+        .document(&doc_id_for("bad.pdf"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(bad.status, DocStatus::Failed);
+    assert!(bad.error.as_deref().is_some_and(|e| !e.is_empty()));
+    let good = engine
+        .store
+        .document(&doc_id_for("good.txt"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(good.status, DocStatus::Ready);
+    assert_eq!(engine.progress.failed.load(Ordering::SeqCst), 1);
+    assert_eq!(engine.progress.done.load(Ordering::SeqCst), 2);
+
+    // Unchanged failed doc is not retried.
+    engine.run_full_scan(2).unwrap();
+    assert_eq!(engine.progress.total.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn rescan_after_delete_removes_doc() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    write(&root, "keep.txt", "keeper words");
+    write(&root, "drop.txt", "vanishing words");
+    let engine = Engine::open(&root, &tmp.path().join("idx")).unwrap();
+    engine.run_full_scan(1).unwrap();
+    assert_eq!(engine.store.documents().unwrap().len(), 2);
+
+    fs::remove_file(root.join("drop.txt")).unwrap();
+    engine.run_full_scan(1).unwrap();
+    let docs = engine.store.documents().unwrap();
+    assert_eq!(docs.len(), 1);
+    assert_eq!(docs[0].path, "keep.txt");
+    let hits = engine
+        .index
+        .search(&["vanishing".to_string()], 10, 0, None)
+        .unwrap();
+    assert!(hits.is_empty());
+    assert_eq!(engine.index.num_chunks(), 1);
+}
