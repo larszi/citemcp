@@ -1,4 +1,4 @@
-//! End-to-end: run `docintel --transport http` and talk MCP over Streamable HTTP.
+//! End-to-end: run `citemcp --transport http` and talk MCP over Streamable HTTP.
 
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -26,7 +26,7 @@ fn free_port() -> u16 {
 }
 
 fn start(docs: &std::path::Path, index: &std::path::Path, port: u16, key: &str) -> Server {
-    let child = Command::new(env!("CARGO_BIN_EXE_docintel"))
+    let child = Command::new(env!("CARGO_BIN_EXE_citemcp"))
         .arg(docs)
         .args(["--index-dir"])
         .arg(index)
@@ -36,7 +36,7 @@ fn start(docs: &std::path::Path, index: &std::path::Path, port: u16, key: &str) 
             "--listen",
             &format!("127.0.0.1:{port}"),
         ])
-        .env("DOCINTEL_API_KEY", key)
+        .env("CITEMCP_API_KEY", key)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()

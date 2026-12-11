@@ -1,5 +1,5 @@
 [package]
-name = "docintel-core"
+name = "citemcp-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

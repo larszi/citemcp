@@ -6,7 +6,7 @@ use std::process::Command;
 fn nonexistent_path_fails_without_creating_it() {
     let tmp = tempfile::tempdir().unwrap();
     let missing = tmp.path().join("does-not-exist");
-    let out = Command::new(env!("CARGO_BIN_EXE_docintel"))
+    let out = Command::new(env!("CARGO_BIN_EXE_citemcp"))
         .arg(&missing)
         .output()
         .unwrap();

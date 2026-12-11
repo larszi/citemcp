@@ -11,8 +11,8 @@ use axum::{
     routing::get,
     Router,
 };
-use docintel_engine::Engine;
-use docintel_server::DocIntelServer;
+use citemcp_engine::Engine;
+use citemcp_server::CiteMcpServer;
 use rmcp::transport::streamable_http_server::{
     session::local::LocalSessionManager, StreamableHttpServerConfig, StreamableHttpService,
 };
@@ -26,7 +26,7 @@ pub async fn serve(
     let mut config = StreamableHttpServerConfig::default();
     config.allowed_hosts.extend(extra_hosts);
     let mcp = StreamableHttpService::new(
-        move || Ok(DocIntelServer::new(engine.clone())),
+        move || Ok(CiteMcpServer::new(engine.clone())),
         Arc::new(LocalSessionManager::default()),
         config,
     );

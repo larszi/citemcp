@@ -1,5 +1,5 @@
 {
-  description = "docintel - local document index exposed to AI via MCP";
+  description = "citemcp - local document index exposed to AI via MCP";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

@@ -1,4 +1,4 @@
-//! docintel-index: Tantivy full-text search with per-language analyzers and exact match spans.
+//! citemcp-index: Tantivy full-text search with per-language analyzers and exact match spans.
 
 pub mod analyzers;
 
@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use anyhow::Context;
-use docintel_core::Chunk;
+use citemcp_core::Chunk;
 use tantivy::collector::TopDocs;
 use tantivy::directory::MmapDirectory;
 use tantivy::query::{BooleanQuery, Occur, Query, QueryParser, RegexQuery};
@@ -273,7 +273,7 @@ mod tests {
 
     fn chunk(doc: &str, seq: u32, text: &str) -> Chunk {
         Chunk {
-            id: docintel_core::chunk_id(doc, 1, seq),
+            id: citemcp_core::chunk_id(doc, 1, seq),
             doc_id: doc.into(),
             page_no: 1,
             seq,

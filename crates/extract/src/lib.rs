@@ -1,9 +1,9 @@
-//! docintel-extract: see docs/superpowers/specs/2026-12-11-docintel-design.md section 3.
+//! citemcp-extract: see docs/superpowers/specs/2026-12-11-citemcp-design.md section 3.
 
 use std::path::Path;
 
-pub use docintel_core::line_col;
-use docintel_core::ExtractedDoc;
+pub use citemcp_core::line_col;
+use citemcp_core::ExtractedDoc;
 
 mod pdf;
 mod text;

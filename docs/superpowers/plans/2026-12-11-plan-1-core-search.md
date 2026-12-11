@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `docintel <path>` indexes digital PDFs and `.txt`/`.md` files and serves MCP tools over stdio that return passages with exact citations (file, page, char offsets, per-line boxes).
+**Goal:** `citemcp <path>` indexes digital PDFs and `.txt`/`.md` files and serves MCP tools over stdio that return passages with exact citations (file, page, char offsets, per-line boxes).
 
 **Architecture:** Cargo workspace (see spec §3). Extraction (pdfium-render) produces page text aligned 1:1 with per-char boxes; a chunker splits pages; SQLite stores all positional truth; Tantivy indexes chunks; the server maps matches back to page offsets and boxes via the store.
 
@@ -12,14 +12,14 @@ Later plans (not here): Plan 2 OCR (ocrs); Plan 3 figures + page images; Plan 4 
 
 ## Global Constraints
 
-- Spec: `docs/superpowers/specs/2026-12-11-docintel-design.md`. ADRs: `docs/adr/`.
+- Spec: `docs/superpowers/specs/2026-12-11-citemcp-design.md`. ADRs: `docs/adr/`.
 - All commands run inside the Nix dev shell: `nix develop -c <cmd>`. `PDFIUM_DYNAMIC_LIB_PATH` is set there.
 - Only required CLI parameter: the documents path.
 - Coordinates: PDF points, origin **top-left**.
 - Char offsets are **Unicode scalar (char) indices** into page text, never bytes, in every public type and tool output.
 - Page numbers are 1-based. Text files have exactly one page (`page_no = 1`) and no boxes.
 - IDs: `doc_id` = first 16 hex chars of blake3(relative path, `/`-separated); `chunk_id` = `{doc_id}:{page}:{seq}`.
-- Index dir default `<root>/.docintel/`; files under it are never indexed.
+- Index dir default `<root>/.citemcp/`; files under it are never indexed.
 - Every crate: `cargo clippy -- -D warnings` and `cargo test` must pass before commit.
 - Commit after each task with a conventional message (`feat(<crate>): …`).
 
@@ -39,10 +39,10 @@ crates/store/src/boxes.rs       char-range -> line boxes
 crates/index/src/lib.rs         SearchIndex (Tantivy)
 crates/index/src/analyzers.rs   per-language analyzers
 crates/scanner/src/lib.rs       scan + diff
-crates/docintel/src/pipeline.rs index one doc, run full scan
+crates/citemcp/src/pipeline.rs index one doc, run full scan
 crates/server/src/lib.rs        rmcp tools
-crates/docintel/src/main.rs     CLI wiring
-crates/docintel/tests/e2e_stdio.rs
+crates/citemcp/src/main.rs     CLI wiring
+crates/citemcp/tests/e2e_stdio.rs
 ```
 
 ---
@@ -107,7 +107,7 @@ thiserror = "2"
 anyhow = "1"
 tracing = "0.1"
 tempfile = "3"
-docintel-core = { path = "crates/core" }
+citemcp-core = { path = "crates/core" }
 ```
 (Pin `schemars` to the major version `rmcp` re-exports; check `cargo tree -i schemars` in Task 8 and align if needed.)
 - [ ] **Step 2: Failing tests** in `crates/core/src/lib.rs`:
@@ -119,7 +119,7 @@ docintel-core = { path = "crates/core" }
   #[test] fn bbox_union() { let u = BBox{x0:1.,y0:2.,x1:3.,y1:4.}.union(&BBox{x0:0.,y0:3.,x1:5.,y1:4.}); assert_eq!(u, BBox{x0:0.,y0:2.,x1:5.,y1:4.}); }
 }
 ```
-- [ ] **Step 3:** `nix develop -c cargo test -p docintel-core` → FAIL (not defined).
+- [ ] **Step 3:** `nix develop -c cargo test -p citemcp-core` → FAIL (not defined).
 - [ ] **Step 4:** Implement. `char_slice` via `char_indices` to byte bounds (clamp to len).
 - [ ] **Step 5:** Tests pass, clippy clean. Commit `feat(core): shared types`.
 
@@ -233,7 +233,7 @@ Schema per spec §4 (tables `documents`, `pages`, `char_boxes`, `chunks`). `char
 
 `line_boxes`: walk boxes in order, skipping `None`; start a new line box when the vertical overlap with the current line box is < 50 % of the smaller height or x goes backwards by > 1 pt; otherwise union.
 
-`citation`: text files fill `line`/`column` via `extract::line_col` — to avoid a dependency cycle, copy `line_col` into `core` in this task (`docintel_core::line_col`) and have `extract` re-export it.
+`citation`: text files fill `line`/`column` via `extract::line_col` — to avoid a dependency cycle, copy `line_col` into `core` in this task (`citemcp_core::line_col`) and have `extract` re-export it.
 
 - [ ] **Step 1: Failing tests:**
 ```rust
@@ -293,7 +293,7 @@ Search: for each query string, parse with `QueryParser::for_index(&index, all te
 
 ### Task 7: `scanner` + indexing pipeline
 
-**Files:** `crates/scanner/src/lib.rs`, `crates/docintel/src/{lib.rs,pipeline.rs}` (make `docintel` a lib+bin).
+**Files:** `crates/scanner/src/lib.rs`, `crates/citemcp/src/{lib.rs,pipeline.rs}` (make `citemcp` a lib+bin).
 
 **Interfaces — Produces:**
 ```rust
@@ -314,7 +314,7 @@ impl Engine {
 `index_file`: set Indexing → `extract` → language via `whatlang::detect` on first 20 000 chars (confidence < 0.5 → fallback) → `chunk_pages` → `store.replace_content` → `index.replace_document` → upsert Ready (lang, meta, page_count). Errors → `Failed` with message; never panics outward. Pages flagged `needs_ocr` are still stored (Plan 2 adds OCR).
 `run_full_scan`: deleted → remove from store and index; new/changed processed on a `std::thread` pool of `workers` (use `rayon::ThreadPoolBuilder`). Progress counters updated.
 
-- [ ] **Step 1: Failing tests** (`crates/docintel/tests/pipeline.rs`, use `extract`'s test helper copied as `tests/common/mod.rs` to make PDFs):
+- [ ] **Step 1: Failing tests** (`crates/citemcp/tests/pipeline.rs`, use `extract`'s test helper copied as `tests/common/mod.rs` to make PDFs):
 ```rust
 #[test] fn scan_finds_supported_files_and_skips_index_dir() {}
 #[test] fn scan_reports_changed_and_deleted() {}
@@ -332,7 +332,7 @@ impl Engine {
 
 Check the rmcp version's API with Context7 (`/websites/rs_rmcp_rmcp`) before writing: `#[tool_router]`, `#[tool]`, `Parameters<T>`, `#[tool_handler]`, `ServerHandler::get_info`, `CallToolResult::success`, `Content::text`/`Content::json`, `ErrorData::invalid_params`.
 
-**Interfaces — Consumes:** `Engine` (Task 7). **Produces:** `pub struct DocIntelServer { engine: Arc<Engine>, tool_router: ToolRouter<Self> }`, `impl DocIntelServer { pub fn new(engine: Arc<Engine>) -> Self }`.
+**Interfaces — Consumes:** `Engine` (Task 7). **Produces:** `pub struct CiteMcpServer { engine: Arc<Engine>, tool_router: ToolRouter<Self> }`, `impl CiteMcpServer { pub fn new(engine: Arc<Engine>) -> Self }`.
 
 Tools (all return JSON text content; errors via `ErrorData::invalid_params` with clear messages):
 | Tool | Params | Result |
@@ -347,7 +347,7 @@ Tools (all return JSON text content; errors via `ErrorData::invalid_params` with
 `search` description (verbatim):
 > "Keyword (BM25) search over the indexed documents. Matching is by words, not meaning, so ALWAYS pass several phrasings in `queries`: synonyms, related technical/legal terms, abbreviations and their expansions, and translations into the documents' languages (e.g. English and German). Every hit includes a citation with file, page, character offsets and boxes; quote only text from `citation.quote` or from get_text."
 
-`get_info`: server name `docintel`, version from Cargo, tools capability, instructions summarising the citation rule.
+`get_info`: server name `citemcp`, version from Cargo, tools capability, instructions summarising the citation rule.
 
 - [ ] **Step 1: Failing tests** (`tools.rs` unit tests calling tool methods directly on a server built from an `Engine` over a temp dir with a `.txt` and a generated PDF):
 ```rust
@@ -363,14 +363,14 @@ Tools (all return JSON text content; errors via `ErrorData::invalid_params` with
 
 ### Task 9: CLI wiring and end-to-end stdio test
 
-**Files:** `crates/docintel/src/main.rs`, `crates/docintel/tests/e2e_stdio.rs`, `tests/fixtures/` (add `law.txt` and `notes.md` with real-looking German/English content), `README.md`.
+**Files:** `crates/citemcp/src/main.rs`, `crates/citemcp/tests/e2e_stdio.rs`, `tests/fixtures/` (add `law.txt` and `notes.md` with real-looking German/English content), `README.md`.
 
-CLI (clap): `docintel <PATH> [--index-dir DIR] [--workers N] [--transport stdio]` with env fallbacks `DOCINTEL_INDEX_DIR`, `DOCINTEL_WORKERS`, `DOCINTEL_TRANSPORT` (only `stdio` accepted in Plan 1; `http` → clear error "not yet supported"). If `<PATH>/.docintel` cannot be created, error telling the user to pass `--index-dir`. Logging via `tracing_subscriber` to **stderr only** (stdout is the MCP channel). Startup: open engine, spawn `run_full_scan` on a blocking thread, serve `DocIntelServer` with `rmcp::transport::stdio()` until EOF.
+CLI (clap): `citemcp <PATH> [--index-dir DIR] [--workers N] [--transport stdio]` with env fallbacks `CITEMCP_INDEX_DIR`, `CITEMCP_WORKERS`, `CITEMCP_TRANSPORT` (only `stdio` accepted in Plan 1; `http` → clear error "not yet supported"). If `<PATH>/.citemcp` cannot be created, error telling the user to pass `--index-dir`. Logging via `tracing_subscriber` to **stderr only** (stdout is the MCP channel). Startup: open engine, spawn `run_full_scan` on a blocking thread, serve `CiteMcpServer` with `rmcp::transport::stdio()` until EOF.
 
-- [ ] **Step 1: Failing test** `e2e_stdio.rs`: copy fixtures into a temp dir, spawn `env!("CARGO_BIN_EXE_docintel")` with the temp path, connect with an rmcp client over the child's stdio (`rmcp` client feature + `TokioChildProcess`, dev-dependency), `list_tools` contains the 6 tools; poll `index_status` until `running == false` (timeout 60 s); call `search` with `["Schadensersatz", "damages"]`; assert ≥1 hit and `citation.quote` is non-empty and appears in `get_page_text` text at `[char_start, char_end)`.
+- [ ] **Step 1: Failing test** `e2e_stdio.rs`: copy fixtures into a temp dir, spawn `env!("CARGO_BIN_EXE_citemcp")` with the temp path, connect with an rmcp client over the child's stdio (`rmcp` client feature + `TokioChildProcess`, dev-dependency), `list_tools` contains the 6 tools; poll `index_status` until `running == false` (timeout 60 s); call `search` with `["Schadensersatz", "damages"]`; assert ≥1 hit and `citation.quote` is non-empty and appears in `get_page_text` text at `[char_start, char_end)`.
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement `main.rs`. **Step 4:** Pass; also `cargo clippy --workspace -- -D warnings`.
-- [ ] **Step 5:** README: usage (`docintel /path/to/docs`), MCP client config snippet (`{"command": "docintel", "args": ["/path"]}`), dev setup (`nix develop`). Commit `feat: docintel CLI with stdio MCP server`.
-- [ ] **Step 6:** `podman build -t docintel .` still succeeds (Containerfile may need `--transport stdio` default override note; HTTP comes in Plan 6 — set `DOCINTEL_TRANSPORT` default in Containerfile to `stdio` for now and add a comment).
+- [ ] **Step 5:** README: usage (`citemcp /path/to/docs`), MCP client config snippet (`{"command": "citemcp", "args": ["/path"]}`), dev setup (`nix develop`). Commit `feat: citemcp CLI with stdio MCP server`.
+- [ ] **Step 6:** `podman build -t citemcp .` still succeeds (Containerfile may need `--transport stdio` default override note; HTTP comes in Plan 6 — set `CITEMCP_TRANSPORT` default in Containerfile to `stdio` for now and add a comment).
 
 ---
 

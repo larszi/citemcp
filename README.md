@@ -1,26 +1,31 @@
-# docintel
+# CiteMCP — AI document search with exact citations
 
-Point it at a folder of PDFs, `.txt` and `.md` files and let your AI assistant search
-them over MCP. Every result carries an exact citation: file, page, character offsets,
-the quoted text, and the boxes on the PDF page.
+Let Claude, OpenCode and other AI assistants search your PDFs and quote them with
+page and position. Runs locally.
 
-Everything runs locally; no document content leaves your machine.
+Point CiteMCP at a folder of research papers, laws, reports or lecture notes (PDF,
+`.txt`, `.md`). Your AI assistant searches them over MCP, and every quote comes with
+an exact citation: file, page, character offsets, the quoted text and its boxes on
+the PDF page. You can check every statement against the source.
+
+Built for researchers, students and anyone who needs answers they can verify.
+No document content leaves your machine.
 
 ## Quick start (container + HTTP)
 
 ```sh
-podman build -t docintel .          # or: docker build -f Containerfile -t docintel .
-podman run -d --name docintel -p 127.0.0.1:8080:8080 \
+podman build -t citemcp .          # or: docker build -f Containerfile -t citemcp .
+podman run -d --name citemcp -p 127.0.0.1:8080:8080 \
   -v /path/to/docs:/data:ro \
-  -v docintel-index:/index \
-  docintel
+  -v citemcp-index:/index \
+  citemcp
 ```
 
 The MCP endpoint is now `http://localhost:8080/mcp` (health check: `/health`).
 The server answers immediately and indexes in the background; only changed files are
 re-indexed after a restart.
 
-To require a token, add `-e DOCINTEL_API_KEY=<secret>`; clients then send
+To require a token, add `-e CITEMCP_API_KEY=<secret>`; clients then send
 `Authorization: Bearer <secret>`.
 
 ## Add it to your AI client
@@ -30,7 +35,7 @@ OpenCode (`opencode.json`):
 ```json
 {
   "mcp": {
-    "docintel": {
+    "citemcp": {
       "type": "remote",
       "url": "http://localhost:8080/mcp",
       "headers": { "Authorization": "Bearer <secret>" }
@@ -42,7 +47,7 @@ OpenCode (`opencode.json`):
 Claude Code:
 
 ```sh
-claude mcp add --transport http docintel http://localhost:8080/mcp \
+claude mcp add --transport http citemcp http://localhost:8080/mcp \
   --header "Authorization: Bearer <secret>"
 ```
 
@@ -67,15 +72,15 @@ passages with page numbers."*
 
 | Flag | Env | Default (binary) | Default (container) |
 |---|---|---|---|
-| `--transport stdio\|http` | `DOCINTEL_TRANSPORT` | `stdio` | `http` |
-| `--listen ADDR` | `DOCINTEL_LISTEN` | `127.0.0.1:8080` | `0.0.0.0:8080` |
-| `--api-key KEY` | `DOCINTEL_API_KEY` | none | none |
-| `--allowed-hosts H1,H2` | `DOCINTEL_ALLOWED_HOSTS` | localhost only | localhost only |
-| `--index-dir DIR` | `DOCINTEL_INDEX_DIR` | `<docs>/.docintel` | `/index` |
-| `--workers N` | `DOCINTEL_WORKERS` | number of CPUs | number of CPUs |
+| `--transport stdio\|http` | `CITEMCP_TRANSPORT` | `stdio` | `http` |
+| `--listen ADDR` | `CITEMCP_LISTEN` | `127.0.0.1:8080` | `0.0.0.0:8080` |
+| `--api-key KEY` | `CITEMCP_API_KEY` | none | none |
+| `--allowed-hosts H1,H2` | `CITEMCP_ALLOWED_HOSTS` | localhost only | localhost only |
+| `--index-dir DIR` | `CITEMCP_INDEX_DIR` | `<docs>/.citemcp` | `/index` |
+| `--workers N` | `CITEMCP_WORKERS` | number of CPUs | number of CPUs |
 
 `--allowed-hosts` is needed when clients reach the server under another hostname
-(e.g. `docintel.internal`); requests with other `Host` headers are rejected to prevent
+(e.g. `citemcp.internal`); requests with other `Host` headers are rejected to prevent
 DNS rebinding. Logs go to stderr (`RUST_LOG=debug` for more).
 
 ## Running without a container (stdio)
@@ -89,11 +94,11 @@ The binary loads `libpdfium` at runtime; set `PDFIUM_DYNAMIC_LIB_PATH` to its di
 client start it over stdio:
 
 ```json
-{ "command": "/abs/path/to/docintel", "args": ["/path/to/docs"],
+{ "command": "/abs/path/to/citemcp", "args": ["/path/to/docs"],
   "env": { "PDFIUM_DYNAMIC_LIB_PATH": "/abs/path/to/pdfium/lib" } }
 ```
 
-or serve HTTP locally with `docintel /path/to/docs --transport http`.
+or serve HTTP locally with `citemcp /path/to/docs --transport http`.
 
 ## Current limitations
 

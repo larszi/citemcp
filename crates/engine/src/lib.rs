@@ -1,4 +1,4 @@
-//! docintel-engine: indexing pipeline: scan -> extract -> chunk -> store -> index.
+//! citemcp-engine: indexing pipeline: scan -> extract -> chunk -> store -> index.
 
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -7,12 +7,12 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use anyhow::{anyhow, Context};
-use docintel_chunker::chunk_pages;
-use docintel_core::{doc_id_for, DocMeta};
-use docintel_extract::extract;
-use docintel_index::{analyzer_for, analyzers::FALLBACK, IndexedChunk, SearchIndex};
-use docintel_scanner::{scan, FoundFile, KnownDoc};
-use docintel_store::{DocStatus, DocumentRow, Store};
+use citemcp_chunker::chunk_pages;
+use citemcp_core::{doc_id_for, DocMeta};
+use citemcp_extract::extract;
+use citemcp_index::{analyzer_for, analyzers::FALLBACK, IndexedChunk, SearchIndex};
+use citemcp_scanner::{scan, FoundFile, KnownDoc};
+use citemcp_store::{DocStatus, DocumentRow, Store};
 use rayon::prelude::*;
 
 /// Number of leading chars used for language detection.

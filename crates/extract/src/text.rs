@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use docintel_core::{DocMeta, ExtractedDoc, PageText, TextSource};
+use citemcp_core::{DocMeta, ExtractedDoc, PageText, TextSource};
 
 use crate::ExtractError;
 
@@ -39,7 +39,7 @@ fn md_heading(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use docintel_core::TextSource;
+    use citemcp_core::TextSource;
 
     use crate::ExtractError;
 

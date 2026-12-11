@@ -310,6 +310,128 @@ dependencies = [
 ]
 
 [[package]]
+name = "citemcp"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "citemcp-engine",
+ "citemcp-server",
+ "clap",
+ "rmcp",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "citemcp-chunker"
+version = "0.1.0"
+dependencies = [
+ "citemcp-core",
+]
+
+[[package]]
+name = "citemcp-core"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "schemars",
+ "serde",
+]
+
+[[package]]
+name = "citemcp-engine"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "citemcp-chunker",
+ "citemcp-core",
+ "citemcp-extract",
+ "citemcp-index",
+ "citemcp-scanner",
+ "citemcp-store",
+ "pdfium-render",
+ "rayon",
+ "tempfile",
+ "whatlang",
+]
+
+[[package]]
+name = "citemcp-extract"
+version = "0.1.0"
+dependencies = [
+ "citemcp-core",
+ "pdfium-render",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
+name = "citemcp-figures"
+version = "0.1.0"
+
+[[package]]
+name = "citemcp-graph"
+version = "0.1.0"
+
+[[package]]
+name = "citemcp-index"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "citemcp-core",
+ "tantivy",
+ "tempfile",
+ "whatlang",
+]
+
+[[package]]
+name = "citemcp-ocr"
+version = "0.1.0"
+
+[[package]]
+name = "citemcp-scanner"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "citemcp-core",
+ "tempfile",
+ "tracing",
+]
+
+[[package]]
+name = "citemcp-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "citemcp-core",
+ "citemcp-engine",
+ "citemcp-store",
+ "pdfium-render",
+ "rmcp",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "citemcp-store"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "citemcp-chunker",
+ "citemcp-core",
+ "rusqlite",
+ "tempfile",
+]
+
+[[package]]
 name = "clap"
 version = "4.6.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -526,128 +648,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "docintel"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "axum",
- "clap",
- "docintel-engine",
- "docintel-server",
- "rmcp",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "docintel-chunker"
-version = "0.1.0"
-dependencies = [
- "docintel-core",
-]
-
-[[package]]
-name = "docintel-core"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "schemars",
- "serde",
-]
-
-[[package]]
-name = "docintel-engine"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "blake3",
- "docintel-chunker",
- "docintel-core",
- "docintel-extract",
- "docintel-index",
- "docintel-scanner",
- "docintel-store",
- "pdfium-render",
- "rayon",
- "tempfile",
- "whatlang",
-]
-
-[[package]]
-name = "docintel-extract"
-version = "0.1.0"
-dependencies = [
- "docintel-core",
- "pdfium-render",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "docintel-figures"
-version = "0.1.0"
-
-[[package]]
-name = "docintel-graph"
-version = "0.1.0"
-
-[[package]]
-name = "docintel-index"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "docintel-core",
- "tantivy",
- "tempfile",
- "whatlang",
-]
-
-[[package]]
-name = "docintel-ocr"
-version = "0.1.0"
-
-[[package]]
-name = "docintel-scanner"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "docintel-core",
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "docintel-server"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "docintel-core",
- "docintel-engine",
- "docintel-store",
- "pdfium-render",
- "rmcp",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "docintel-store"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "docintel-chunker",
- "docintel-core",
- "rusqlite",
- "tempfile",
 ]
 
 [[package]]

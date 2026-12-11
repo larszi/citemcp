@@ -1,6 +1,6 @@
-//! docintel-chunker: see docs/superpowers/specs/2026-12-11-docintel-design.md section 3.
+//! citemcp-chunker: see docs/superpowers/specs/2026-12-11-citemcp-design.md section 3.
 
-use docintel_core::{chunk_id, Chunk, PageText};
+use citemcp_core::{chunk_id, Chunk, PageText};
 
 pub const TARGET_WORDS: usize = 300;
 pub const MAX_WORDS: usize = 400;
@@ -134,7 +134,7 @@ fn group(chars: &[char], words: &[Word]) -> Vec<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use docintel_core::{char_slice, TextSource};
+    use citemcp_core::{char_slice, TextSource};
 
     fn page(n: u32, t: &str) -> PageText {
         PageText {

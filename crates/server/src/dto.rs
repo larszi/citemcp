@@ -1,6 +1,6 @@
 //! Tool parameter and result types.
 
-use docintel_core::{Citation, TextSource};
+use citemcp_core::{Citation, TextSource};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 

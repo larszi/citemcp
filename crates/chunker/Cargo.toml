@@ -1,8 +1,8 @@
 [package]
-name = "docintel-chunker"
+name = "citemcp-chunker"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-docintel-core = { workspace = true }
+citemcp-core = { workspace = true }

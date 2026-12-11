@@ -1,4 +1,4 @@
-//! Shared types and helpers used across all docintel crates.
+//! Shared types and helpers used across all citemcp crates.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

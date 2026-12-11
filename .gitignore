@@ -1,5 +1,5 @@
 target/
 result
 .direnv/
-.docintel/
+.citemcp/
 .superpowers/

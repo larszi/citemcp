@@ -1,14 +1,14 @@
 [package]
-name = "docintel-store"
+name = "citemcp-store"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-docintel-core = { workspace = true }
+citemcp-core = { workspace = true }
 rusqlite = { workspace = true }
 anyhow = { workspace = true }
 
 [dev-dependencies]
-docintel-chunker = { workspace = true }
+citemcp-chunker = { workspace = true }
 tempfile = { workspace = true }

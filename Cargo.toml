@@ -26,11 +26,11 @@ axum = "0.8"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
 clap = { version = "4.6", features = ["derive", "env"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-docintel-server = { path = "crates/server" }
-docintel-core = { path = "crates/core" }
-docintel-extract = { path = "crates/extract" }
-docintel-store = { path = "crates/store" }
-docintel-index = { path = "crates/index" }
-docintel-scanner = { path = "crates/scanner" }
-docintel-chunker = { path = "crates/chunker" }
-docintel-engine = { path = "crates/engine" }
+citemcp-server = { path = "crates/server" }
+citemcp-core = { path = "crates/core" }
+citemcp-extract = { path = "crates/extract" }
+citemcp-store = { path = "crates/store" }
+citemcp-index = { path = "crates/index" }
+citemcp-scanner = { path = "crates/scanner" }
+citemcp-chunker = { path = "crates/chunker" }
+citemcp-engine = { path = "crates/engine" }

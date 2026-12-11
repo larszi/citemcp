@@ -1,11 +1,11 @@
-//! docintel: local document indexer served to AIs over MCP.
+//! citemcp: local document indexer served to AIs over MCP.
 
 use std::path::PathBuf;
 
 use anyhow::{bail, Context};
+use citemcp_engine::Engine;
+use citemcp_server::CiteMcpServer;
 use clap::{Parser, ValueEnum};
-use docintel_engine::Engine;
-use docintel_server::DocIntelServer;
 use rmcp::ServiceExt;
 use tracing_subscriber::EnvFilter;
 
@@ -23,23 +23,23 @@ enum Transport {
 struct Cli {
     /// Folder containing the documents to index.
     path: PathBuf,
-    /// Where to store the index (default: <PATH>/.docintel).
-    #[arg(long, env = "DOCINTEL_INDEX_DIR")]
+    /// Where to store the index (default: <PATH>/.citemcp).
+    #[arg(long, env = "CITEMCP_INDEX_DIR")]
     index_dir: Option<PathBuf>,
     /// Number of indexing worker threads (default: number of CPUs).
-    #[arg(long, env = "DOCINTEL_WORKERS")]
+    #[arg(long, env = "CITEMCP_WORKERS")]
     workers: Option<usize>,
     /// MCP transport.
-    #[arg(long, env = "DOCINTEL_TRANSPORT", value_enum, default_value = "stdio")]
+    #[arg(long, env = "CITEMCP_TRANSPORT", value_enum, default_value = "stdio")]
     transport: Transport,
     /// Address for the HTTP transport.
-    #[arg(long, env = "DOCINTEL_LISTEN", default_value = "127.0.0.1:8080")]
+    #[arg(long, env = "CITEMCP_LISTEN", default_value = "127.0.0.1:8080")]
     listen: String,
     /// Optional API key; when set, HTTP requests need `Authorization: Bearer <key>`.
-    #[arg(long, env = "DOCINTEL_API_KEY", hide_env_values = true)]
+    #[arg(long, env = "CITEMCP_API_KEY", hide_env_values = true)]
     api_key: Option<String>,
     /// Extra allowed `Host` names for HTTP (comma-separated), besides localhost.
-    #[arg(long, env = "DOCINTEL_ALLOWED_HOSTS", value_delimiter = ',')]
+    #[arg(long, env = "CITEMCP_ALLOWED_HOSTS", value_delimiter = ',')]
     allowed_hosts: Vec<String>,
 }
 
@@ -61,10 +61,10 @@ async fn main() -> anyhow::Result<()> {
     let index_dir = match cli.index_dir {
         Some(d) => d,
         None => {
-            let d = cli.path.join(".docintel");
+            let d = cli.path.join(".citemcp");
             std::fs::create_dir_all(&d).with_context(|| {
                 format!(
-                    "cannot create index directory {}; pass --index-dir DIR (or set DOCINTEL_INDEX_DIR) to choose a writable location",
+                    "cannot create index directory {}; pass --index-dir DIR (or set CITEMCP_INDEX_DIR) to choose a writable location",
                     d.display()
                 )
             })?;
@@ -76,7 +76,7 @@ async fn main() -> anyhow::Result<()> {
         .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()));
 
     let engine = Engine::open(&cli.path, &index_dir)?;
-    tracing::info!(root = %cli.path.display(), index = %index_dir.display(), workers, "starting docintel");
+    tracing::info!(root = %cli.path.display(), index = %index_dir.display(), workers, "starting citemcp");
 
     let scan = engine.clone();
     tokio::task::spawn_blocking(move || {
@@ -92,7 +92,7 @@ async fn main() -> anyhow::Result<()> {
         std::process::exit(0);
     }
 
-    let service = DocIntelServer::new(engine.clone())
+    let service = CiteMcpServer::new(engine.clone())
         .serve(rmcp::transport::stdio())
         .await
         .context("starting MCP server")?;

@@ -1,4 +1,4 @@
-# docintel — Design Spec
+# CiteMCP — Design Spec
 
 Date: 2026-12-11
 Status: Draft (awaiting user review)
@@ -10,7 +10,7 @@ A self-contained product that indexes a folder of PDF and text files (digital an
 ### Product constraints
 
 - Written in **Rust**, shipped as a single binary (Linux, macOS, Windows) plus one Docker image.
-- **Only required parameter: the documents path.** `docintel /path/to/docs` or `docker run -v /docs:/data docintel`.
+- **Only required parameter: the documents path.** `citemcp /path/to/docs` or `docker run -v /docs:/data citemcp`.
 - **Fully local / offline.** Document content never leaves the machine. No external APIs, no ML services.
 - Users never install system libraries. The only non-Rust runtime piece (libpdfium) is bundled.
 
@@ -69,7 +69,7 @@ Cargo workspace; each crate has one responsibility:
 | `index` | Tantivy schema, analyzers per language, queries, snippets, more-like-this. | — |
 | `graph` | Build/update edges after a document is indexed. | index, store |
 | `server` | rmcp tools, transports, auth, limits. Read-only. | index, store |
-| `docintel` (bin) | CLI, config defaults, wiring, startup. | all |
+| `citemcp` (bin) | CLI, config defaults, wiring, startup. | all |
 
 ## 4. Data model
 
@@ -167,7 +167,7 @@ Limits: page images max 2000 px long edge, results paginated (default 10, max 50
 
 - Per-document isolation: encrypted, corrupt or timed-out (default 10 min) PDFs are marked `failed` with a reason; retried only when the hash changes.
 - Tool errors are typed MCP errors: unknown ID, page out of range, path outside root, invalid arguments. Searches during indexing return results with `partial: true`.
-- Index storage: `<root>/.docintel/`; if not writable, `/index` in Docker or `--index-dir`. A stored `index_version` triggers automatic rebuild on format change.
+- Index storage: `<root>/.citemcp/`; if not writable, `/index` in Docker or `--index-dir`. A stored `index_version` triggers automatic rebuild on format change.
 - The server never crashes on a single bad file or request.
 
 ## 9. Configuration
@@ -176,12 +176,12 @@ Required: `<path>`. Optional flags/env vars:
 
 | Flag | Env | Default |
 |---|---|---|
-| `--transport stdio\|http` | `DOCINTEL_TRANSPORT` | stdio for binary, http in Docker image |
-| `--listen` | `DOCINTEL_LISTEN` | 127.0.0.1:8080 (0.0.0.0:8080 in the image) |
-| `--index-dir` | `DOCINTEL_INDEX_DIR` | `<path>/.docintel` |
-| `--no-ocr` | `DOCINTEL_OCR=0` | OCR on |
-| `--workers` | `DOCINTEL_WORKERS` | CPU cores |
-| — | `DOCINTEL_API_KEY` | none (no auth) |
+| `--transport stdio\|http` | `CITEMCP_TRANSPORT` | stdio for binary, http in Docker image |
+| `--listen` | `CITEMCP_LISTEN` | 127.0.0.1:8080 (0.0.0.0:8080 in the image) |
+| `--index-dir` | `CITEMCP_INDEX_DIR` | `<path>/.citemcp` |
+| `--no-ocr` | `CITEMCP_OCR=0` | OCR on |
+| `--workers` | `CITEMCP_WORKERS` | CPU cores |
+| — | `CITEMCP_API_KEY` | none (no auth) |
 
 ## 10. Dependencies
 

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use docintel_core::{BBox, DocMeta, ExtractedDoc, PageText, TextSource};
+use citemcp_core::{BBox, DocMeta, ExtractedDoc, PageText, TextSource};
 use pdfium_render::prelude::*;
 
 use crate::ExtractError;

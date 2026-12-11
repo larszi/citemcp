@@ -1,12 +1,12 @@
-//! docintel-scanner: walk the document root and diff it against known hashes.
-//! See docs/superpowers/specs/2026-12-11-docintel-design.md section 3.
+//! citemcp-scanner: walk the document root and diff it against known hashes.
+//! See docs/superpowers/specs/2026-12-11-citemcp-design.md section 3.
 
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use docintel_core::doc_id_for;
+use citemcp_core::doc_id_for;
 
 const EXTENSIONS: &[&str] = &["pdf", "txt", "md"];
 

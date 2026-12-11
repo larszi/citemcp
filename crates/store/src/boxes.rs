@@ -1,6 +1,6 @@
 //! Merge per-char boxes into per-line boxes.
 
-use docintel_core::BBox;
+use citemcp_core::BBox;
 
 /// Walk boxes in order (skipping `None`) and merge them into line boxes. A new
 /// line starts when vertical overlap with the current line is < 50 % of the

@@ -1,5 +1,5 @@
-//! docintel-store: SQLite store, the single source of truth for positions.
-//! See docs/superpowers/specs/2026-12-11-docintel-design.md section 4.
+//! citemcp-store: SQLite store, the single source of truth for positions.
+//! See docs/superpowers/specs/2026-12-11-citemcp-design.md section 4.
 
 mod boxes;
 
@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
 use anyhow::{anyhow, bail, Context};
-use docintel_core::{char_slice, line_col, BBox, Chunk, Citation, DocMeta, PageText, TextSource};
+use citemcp_core::{char_slice, line_col, BBox, Chunk, Citation, DocMeta, PageText, TextSource};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 pub use boxes::line_boxes;

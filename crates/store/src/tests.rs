@@ -1,6 +1,6 @@
 use super::*;
-use docintel_chunker::chunk_pages;
-use docintel_core::chunk_id;
+use citemcp_chunker::chunk_pages;
+use citemcp_core::chunk_id;
 
 fn bb(x0: f32) -> Option<BBox> {
     Some(BBox {

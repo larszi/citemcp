@@ -18,4 +18,4 @@ Collected from per-task and final reviews. Triage at the start of Plan 2.
 - Task 7: decision: short docs with unreliable language detection fall back to text_fallback (no stemming) — accepted for now
 - Task 7: minor (deferred): lang detection joins full text; panic recovery may hit poisoned locks; non-UTF8 names silently skipped; no guard against concurrent run_full_scan (needed by Plan 6 watcher); canonicalize per dir
 - Task 8: minor (deferred): store errors in get_text/get_page_text mapped to invalid_params; lang returned as analyzer name (text_en) not ISO code; missing-chunk hits skipped silently; no-spans fallback untested; make_pdf helper duplicated 3x (test-support crate); whitespace-only queries passed through; TDD RED skipped
-- Task 9: minor (deferred): e2e always passes --index-dir (default path untested e2e); DOCINTEL_PORT/EXPOSE leftover in Containerfile; scan not cancelled on stdin EOF; engine/tests/pipeline.rs not rustfmt-clean
+- Task 9: minor (deferred): e2e always passes --index-dir (default path untested e2e); CITEMCP_PORT/EXPOSE leftover in Containerfile; scan not cancelled on stdin EOF; engine/tests/pipeline.rs not rustfmt-clean

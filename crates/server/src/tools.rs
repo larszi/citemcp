@@ -2,15 +2,15 @@
 
 use std::sync::atomic::Ordering;
 
-use docintel_core::Chunk;
-use docintel_store::DocStatus;
+use citemcp_core::Chunk;
+use citemcp_store::DocStatus;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{CallToolResult, ContentBlock};
 use rmcp::{tool, tool_router, ErrorData};
 use serde::Serialize;
 
 use crate::dto::*;
-use crate::DocIntelServer;
+use crate::CiteMcpServer;
 
 const MAX_QUERIES: usize = 10;
 const DEFAULT_LIMIT: u32 = 10;
@@ -43,7 +43,7 @@ fn status_str(s: DocStatus) -> &'static str {
     }
 }
 
-impl DocIntelServer {
+impl CiteMcpServer {
     fn chunk_out(&self, c: Chunk) -> Result<ChunkOut, ErrorData> {
         let citation = self
             .engine
@@ -59,7 +59,7 @@ impl DocIntelServer {
 }
 
 #[tool_router(vis = "pub(crate)")]
-impl DocIntelServer {
+impl CiteMcpServer {
     #[tool(description = SEARCH_DESCRIPTION)]
     pub async fn search(
         &self,
@@ -259,8 +259,8 @@ mod tests {
     use std::path::Path;
     use std::sync::Arc;
 
-    use docintel_core::Citation;
-    use docintel_engine::Engine;
+    use citemcp_core::Citation;
+    use citemcp_engine::Engine;
     use rmcp::model::ErrorCode;
     use serde::de::DeserializeOwned;
     use tempfile::TempDir;
@@ -274,7 +274,7 @@ mod tests {
     const PDF_P2: &str =
         "Customers must register their product online within thirty days of purchase.";
 
-    fn setup(extra_txt: usize) -> (TempDir, DocIntelServer) {
+    fn setup(extra_txt: usize) -> (TempDir, CiteMcpServer) {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().join("docs");
         std::fs::create_dir_all(&root).unwrap();
@@ -290,7 +290,7 @@ mod tests {
         }
         let engine = Engine::open(&root, &tmp.path().join("index")).unwrap();
         engine.run_full_scan(1).unwrap();
-        (tmp, DocIntelServer::new(engine))
+        (tmp, CiteMcpServer::new(engine))
     }
 
     fn parse<T: DeserializeOwned>(r: CallToolResult) -> T {
@@ -387,7 +387,7 @@ mod tests {
     #[tokio::test]
     async fn get_text_out_of_range_is_invalid_params() {
         let (_tmp, s) = setup(0);
-        let doc_id = docintel_core::doc_id_for("report.txt");
+        let doc_id = citemcp_core::doc_id_for("report.txt");
         let call = |start, end, page| {
             s.get_text(Parameters(GetTextParams {
                 doc_id: doc_id.clone(),
@@ -408,8 +408,8 @@ mod tests {
     #[tokio::test]
     async fn get_chunk_with_context() {
         let (_tmp, s) = setup(0);
-        let doc_id = docintel_core::doc_id_for("contract.pdf");
-        let p2 = docintel_core::chunk_id(&doc_id, 2, 0);
+        let doc_id = citemcp_core::doc_id_for("contract.pdf");
+        let p2 = citemcp_core::chunk_id(&doc_id, 2, 0);
         let r: GetChunkResult = parse(
             s.get_chunk(Parameters(GetChunkParams {
                 chunk_id: p2.clone(),
@@ -448,7 +448,7 @@ mod tests {
     #[tokio::test]
     async fn get_page_text_returns_whole_page() {
         let (_tmp, s) = setup(0);
-        let doc_id = docintel_core::doc_id_for("contract.pdf");
+        let doc_id = citemcp_core::doc_id_for("contract.pdf");
         let r: PageTextResult = parse(
             s.get_page_text(Parameters(GetPageTextParams {
                 doc_id: doc_id.clone(),
@@ -508,9 +508,9 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let engine: Arc<Engine> =
             Engine::open(Path::new(tmp.path()), &tmp.path().join("idx")).unwrap();
-        let s = DocIntelServer::new(engine);
+        let s = CiteMcpServer::new(engine);
         let info = rmcp::ServerHandler::get_info(&s);
-        assert_eq!(info.server_info.name, "docintel");
+        assert_eq!(info.server_info.name, "citemcp");
         assert!(info.capabilities.tools.is_some());
         let mut names: Vec<String> = s
             .tool_router

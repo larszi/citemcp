@@ -5,10 +5,10 @@ use std::fs;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 
-use docintel_core::doc_id_for;
-use docintel_engine::Engine;
-use docintel_scanner::{scan, KnownDoc};
-use docintel_store::DocStatus;
+use citemcp_core::doc_id_for;
+use citemcp_engine::Engine;
+use citemcp_scanner::{scan, KnownDoc};
+use citemcp_store::DocStatus;
 
 fn write(root: &Path, rel: &str, content: &str) {
     let p = root.join(rel);
@@ -31,7 +31,7 @@ fn known_of(entries: &[(&str, &str)]) -> HashMap<String, KnownDoc> {
         .collect()
 }
 
-fn rels(diff: &docintel_scanner::ScanDiff) -> Vec<String> {
+fn rels(diff: &citemcp_scanner::ScanDiff) -> Vec<String> {
     let mut v: Vec<String> = diff
         .new_or_changed
         .iter()
@@ -256,8 +256,8 @@ fn scan_fails_if_root_unreadable() {
 
 #[test]
 fn interrupted_and_failed_docs_are_reindexed() {
-    use docintel_core::DocMeta;
-    use docintel_store::DocumentRow;
+    use citemcp_core::DocMeta;
+    use citemcp_store::DocumentRow;
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().join("root");
     write(&root, "interrupted.txt", "unterbrochene Indexierung");

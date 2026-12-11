@@ -1,4 +1,4 @@
-//! End-to-end: spawn the `docintel` binary and talk MCP over its stdio.
+//! End-to-end: spawn the `citemcp` binary and talk MCP over its stdio.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -34,7 +34,7 @@ async fn stdio_search_returns_verifiable_citation() {
         std::fs::copy(fixtures_dir().join(name), docs.join(name)).unwrap();
     }
 
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_docintel"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_citemcp"));
     cmd.arg(&docs)
         .arg("--index-dir")
         .arg(tmp.path().join("index"));

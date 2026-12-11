@@ -1,13 +1,13 @@
 [package]
-name = "docintel-server"
+name = "citemcp-server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-docintel-core = { workspace = true }
-docintel-engine = { workspace = true }
-docintel-store = { workspace = true }
+citemcp-core = { workspace = true }
+citemcp-engine = { workspace = true }
+citemcp-store = { workspace = true }
 anyhow = { workspace = true }
 rmcp = { workspace = true }
 schemars = { workspace = true }

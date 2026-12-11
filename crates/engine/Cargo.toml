@@ -1,16 +1,16 @@
 [package]
-name = "docintel-engine"
+name = "citemcp-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-docintel-core = { workspace = true }
-docintel-extract = { workspace = true }
-docintel-chunker = { workspace = true }
-docintel-store = { workspace = true }
-docintel-index = { workspace = true }
-docintel-scanner = { workspace = true }
+citemcp-core = { workspace = true }
+citemcp-extract = { workspace = true }
+citemcp-chunker = { workspace = true }
+citemcp-store = { workspace = true }
+citemcp-index = { workspace = true }
+citemcp-scanner = { workspace = true }
 anyhow = { workspace = true }
 rayon = { workspace = true }
 whatlang = { workspace = true }

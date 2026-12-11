@@ -1,6 +1,6 @@
 mod common;
 
-use docintel_extract::{extract, extract_pdf, ExtractError};
+use citemcp_extract::{extract, extract_pdf, ExtractError};
 
 #[test]
 fn extracts_text_and_aligned_boxes() {
