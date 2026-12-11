@@ -212,6 +212,8 @@ All developer tooling is provided by **Nix** (a `flake.nix` with a `devShell`); 
 - The dev shell provides: a pinned Rust toolchain (rustc, cargo, clippy, rustfmt, rust-analyzer), libpdfium (with `PDFIUM_DYNAMIC_LIB_PATH` set), the ocrs model files, SQLite CLI, and test helpers (e.g. an MCP inspector client).
 - `flake.lock` pins every version, so all developers and CI use identical tools.
 - CI runs inside the same dev shell (`nix develop -c cargo test`).
+- Nix also builds the release artefacts: `nix build` (binary, wrapped with the libpdfium path) and `nix build .#docker` (image via `dockerTools`, Linux only). There is no Dockerfile.
+- Architecture decisions are recorded as ADRs in `docs/adr/` (see ADR 0001).
 
 ## 11. Testing
 

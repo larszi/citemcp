@@ -1,0 +1,18 @@
+# Architecture Decision Records
+
+Format: [Michael Nygard](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions).
+One file per decision, numbered, never rewritten. To change a decision, add a new ADR that supersedes the old one.
+
+| # | Title | Status |
+|---|---|---|
+| 0001 | Record architecture decisions | Accepted |
+| 0002 | Rust, single binary, zero-config | Accepted |
+| 0003 | Tantivy keyword search, no embeddings in v1 | Accepted |
+| 0004 | Rust-native PDF parsing (pdfium-render + ocrs) instead of Docling | Accepted |
+| 0005 | SQLite as the single source of truth for positions | Accepted |
+| 0006 | Citation model: char offsets + per-line boxes | Accepted |
+| 0007 | MCP over stdio and Streamable HTTP (rmcp) | Accepted |
+| 0008 | Light relationship graph in SQLite | Accepted |
+| 0009 | Nix for dev shell, builds and Docker image | Accepted |
+
+Template: `0000-template.md`.
