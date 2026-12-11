@@ -21,6 +21,8 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 tantivy = "0.27"
 whatlang = "0.18"
 rayon = "1"
+rmcp = { version = "3.13", features = ["server", "macros", "transport-io"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 docintel-core = { path = "crates/core" }
 docintel-extract = { path = "crates/extract" }
 docintel-store = { path = "crates/store" }
