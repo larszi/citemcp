@@ -18,9 +18,10 @@ and quote them with file, page and position. Runs locally.
 
 ---
 
-AI assistants are good at reading. They are bad at telling you **where** they read it.
-CiteMCP gives your assistant a folder of documents — papers, laws, standards, lecture
-notes — and every passage it returns comes with a citation you can check:
+AI assistants answer from what they learned in training: often outdated, sometimes
+wrong, never with a source. CiteMCP changes **what the answer is based on**: you choose
+the documents — current laws, peer-reviewed papers, official guidance — and the
+assistant answers from those, quoting them with a citation you can check:
 
 ```text
 You:  Which entities must report significant security incidents under NIS-2?
@@ -32,6 +33,11 @@ AI:   "Besonders wichtige" und "wichtige Einrichtungen" müssen dem BSI erheblic
 
 ## Why CiteMCP
 
+- 📚 **Answers from sources you trust.** The assistant works from the documents you
+  put in the folder, not from half-remembered training data. Use the current version
+  of a law, the published paper, the official guidance.
+- 🎯 **Fewer hallucinations.** Quotes come straight from the indexed text. If something
+  is not in your documents, the search finds nothing, and the assistant can say so.
 - 📍 **Exact citations.** File, page, character range, the quoted text and its boxes on
   the PDF page. No "somewhere in chapter 3".
 - ✅ **Verifiable.** The AI can re-read any range with `get_text`, so quotes can be checked

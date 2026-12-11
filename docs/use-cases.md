@@ -1,7 +1,15 @@
 # Use cases
 
-CiteMCP is useful wherever an AI answer is only worth something if you can check it.
+CiteMCP is useful wherever an AI answer is only worth something if it is **correct and
+based on reliable sources**. You decide which documents count as the source of truth
+(current laws, official guidance, peer-reviewed papers, your own policies), and the
+assistant answers from them instead of from its training data, with a citation for
+every quote so you can check it.
 This page shows how to set it up and ask for four common situations.
+
+**Curate your folder:** the answers can only be as good as the documents. Use
+official and current versions, remove superseded drafts, and keep sources you would
+cite yourself.
 
 > The **NIS-2 example** uses real results from a folder of 65 public BSI and EU
 > documents. The other examples show the kind of questions and answers to expect.
