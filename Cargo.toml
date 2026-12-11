@@ -17,4 +17,6 @@ anyhow = "1"
 tracing = "0.1"
 tempfile = "3"
 pdfium-render = "0.9"
+rusqlite = { version = "0.44", features = ["bundled"] }
 docintel-core = { path = "crates/core" }
+docintel-chunker = { path = "crates/chunker" }
