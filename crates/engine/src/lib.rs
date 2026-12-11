@@ -146,18 +146,20 @@ impl Engine {
         p.done.store(0, Ordering::SeqCst);
         p.failed.store(0, Ordering::SeqCst);
 
+        // Only Ready documents count as up to date; anything else (interrupted,
+        // failed, pending) keeps an empty hash so it is re-indexed, while still
+        // being known for deletion detection.
         let known: HashMap<String, KnownDoc> = self
             .store
             .documents()?
             .into_iter()
             .map(|d| {
-                (
-                    d.id,
-                    KnownDoc {
-                        path: d.path,
-                        hash: d.hash,
-                    },
-                )
+                let hash = if d.status == DocStatus::Ready {
+                    d.hash
+                } else {
+                    String::new()
+                };
+                (d.id, KnownDoc { path: d.path, hash })
             })
             .collect();
         let diff = scan(&self.root, &self.index_dir, &known)?;

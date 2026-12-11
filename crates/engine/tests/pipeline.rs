@@ -5,8 +5,8 @@ use std::fs;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 
-use docintel_engine::Engine;
 use docintel_core::doc_id_for;
+use docintel_engine::Engine;
 use docintel_scanner::{scan, KnownDoc};
 use docintel_store::DocStatus;
 
@@ -153,9 +153,10 @@ fn corrupt_file_marked_failed_others_ready() {
     assert_eq!(engine.progress.failed.load(Ordering::SeqCst), 1);
     assert_eq!(engine.progress.done.load(Ordering::SeqCst), 2);
 
-    // Unchanged failed doc is not retried.
+    // Failed docs are retried on the next scan (and fail again); Ready ones are not.
     engine.run_full_scan(2).unwrap();
-    assert_eq!(engine.progress.total.load(Ordering::SeqCst), 0);
+    assert_eq!(engine.progress.total.load(Ordering::SeqCst), 1);
+    assert_eq!(engine.progress.failed.load(Ordering::SeqCst), 1);
 }
 
 #[test]
@@ -251,4 +252,55 @@ fn scan_fails_if_root_unreadable() {
     let tmp = tempfile::tempdir().unwrap();
     let missing = tmp.path().join("nope");
     assert!(scan(&missing, &tmp.path().join("idx"), &HashMap::new()).is_err());
+}
+
+#[test]
+fn interrupted_and_failed_docs_are_reindexed() {
+    use docintel_core::DocMeta;
+    use docintel_store::DocumentRow;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("root");
+    write(&root, "interrupted.txt", "unterbrochene Indexierung");
+    write(&root, "failed.txt", "fehlgeschlagene Verarbeitung");
+    let engine = Engine::open(&root, &tmp.path().join("idx")).unwrap();
+    for (rel, content, status) in [
+        (
+            "interrupted.txt",
+            "unterbrochene Indexierung",
+            DocStatus::Indexing,
+        ),
+        (
+            "failed.txt",
+            "fehlgeschlagene Verarbeitung",
+            DocStatus::Failed,
+        ),
+    ] {
+        engine
+            .store
+            .upsert_document(&DocumentRow {
+                id: doc_id_for(rel),
+                path: rel.to_string(),
+                hash: blake3::hash(content.as_bytes()).to_hex().to_string(),
+                status,
+                error: None,
+                lang: None,
+                meta: DocMeta::default(),
+                page_count: 0,
+            })
+            .unwrap();
+    }
+    engine.run_full_scan(2).unwrap();
+    assert_eq!(engine.progress.total.load(Ordering::SeqCst), 2);
+    for (rel, word) in [
+        ("interrupted.txt", "unterbrochene"),
+        ("failed.txt", "fehlgeschlagene"),
+    ] {
+        let d = engine.store.document(&doc_id_for(rel)).unwrap().unwrap();
+        assert_eq!(d.status, DocStatus::Ready, "{rel}");
+        let hits = engine
+            .index
+            .search(&[word.to_string()], 10, 0, None)
+            .unwrap();
+        assert!(hits.iter().any(|h| h.doc_id == doc_id_for(rel)), "{rel}");
+    }
 }
