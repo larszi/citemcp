@@ -1,7 +1,7 @@
 # 0009. Nix for dev shell, builds and Docker image
 
 Date: 2026-12-11
-Status: Accepted
+Status: Superseded by 0010
 
 ## Context
 Contributors and CI must use identical tooling, and releases should be reproducible.

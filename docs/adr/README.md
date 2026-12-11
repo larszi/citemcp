@@ -13,6 +13,7 @@ One file per decision, numbered, never rewritten. To change a decision, add a ne
 | 0006 | Citation model: char offsets + per-line boxes | Accepted |
 | 0007 | MCP over stdio and Streamable HTTP (rmcp) | Accepted |
 | 0008 | Light relationship graph in SQLite | Accepted |
-| 0009 | Nix for dev shell, builds and Docker image | Accepted |
+| 0009 | Nix for dev shell, builds and Docker image | Superseded by 0010 |
+| 0010 | Releases via cargo and Containerfile; Nix for the dev shell only | Accepted |
 
 Template: `0000-template.md`.
