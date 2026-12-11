@@ -17,6 +17,10 @@ binaries.
     README, built on Ubuntu 22.04 (glibc 2.35), with provenance attestations;
   - SBOMs of the published image in SPDX and CycloneDX JSON (syft);
   - `SHA256SUMS` over all release files; the image digest in the release notes.
+- Signing (Sigstore cosign, keyless via GitHub OIDC, identity = `release.yml` on a
+  `v*` tag): the image is signed, both SBOMs are attached as signed attestations, and
+  `SHA256SUMS` is signed (`SHA256SUMS.sigstore.json`), which covers every archive and SBOM.
+  Release tags are GPG-signed by the maintainer.
 - Every binary archive and the image are smoke-tested (`scripts/smoke-test.sh`:
   index a PDF and search it over MCP) before publishing.
 - The binary looks for libpdfium in `PDFIUM_DYNAMIC_LIB_PATH`, its own directory, the

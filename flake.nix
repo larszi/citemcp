@@ -32,6 +32,7 @@
             pkgs.cargo-deny
             pkgs.actionlint
             pkgs.shellcheck
+            pkgs.cosign
             pkgs.nodejs # for `npx @modelcontextprotocol/inspector`
           ];
           PDFIUM_DYNAMIC_LIB_PATH = "${pdfium}/lib";

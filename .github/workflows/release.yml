@@ -156,6 +156,14 @@ jobs:
           output-file: citemcp-${{ env.VERSION }}-image.cdx.json
           upload-artifact: false
           upload-release-assets: false
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign image and attach SBOM attestations (cosign, keyless)
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign attest --yes --type spdxjson --predicate "citemcp-${VERSION}-image.spdx.json" "$REF"
+          cosign attest --yes --type cyclonedx --predicate "citemcp-${VERSION}-image.cdx.json" "$REF"
       - uses: actions/upload-artifact@v4
         with:
           name: image-sbom
@@ -178,6 +186,9 @@ jobs:
           cd dist
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign checksums (cosign, keyless)
+        run: cosign sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
@@ -200,8 +211,17 @@ jobs:
 
             ## Verify
 
+            All artifacts are signed with Sigstore (keyless, identity = this repository's
+            release workflow). Check the signature first, then the checksums:
+
             ```sh
+            cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+              --certificate-identity-regexp '^https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/tags/v' \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com
             sha256sum -c SHA256SUMS --ignore-missing
+            cosign verify ghcr.io/${{ github.repository }}@${{ env.DIGEST }} \
+              --certificate-identity-regexp '^https://github.com/${{ github.repository }}/.github/workflows/release.yml@refs/tags/v' \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com
             gh attestation verify citemcp-${{ env.VERSION }}-linux-x86_64.tar.gz -R ${{ github.repository }}
             gh attestation verify oci://ghcr.io/${{ github.repository }}@${{ env.DIGEST }} -R ${{ github.repository }}
             ```

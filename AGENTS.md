@@ -79,7 +79,7 @@ health `/health`, index in `/index`, docs in `/data`. Optional `CITEMCP_API_KEY`
 Releases happen **only** from version tags; `main` publishes nothing.
 
 1. Bump `version` in the root `Cargo.toml`, run `cargo build` to update `Cargo.lock`, commit.
-2. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+2. `git tag -s vX.Y.Z -m vX.Y.Z && git push origin vX.Y.Z` (tags are GPG-signed).
 3. `.github/workflows/release.yml` then:
    - checks the tag matches the Cargo version,
    - builds `citemcp-X.Y.Z-linux-{x86_64,aarch64}.tar.gz` (binary + `libpdfium.so`) and
@@ -87,7 +87,8 @@ Releases happen **only** from version tags; `main` publishes nothing.
    - builds, smoke-tests and pushes `ghcr.io/larszi/citemcp:{X.Y.Z, X.Y, latest}`
      (amd64 + arm64) with provenance attestations,
    - generates SBOMs of the pushed image (SPDX and CycloneDX),
-   - creates a GitHub Release with the archives, SBOMs and `SHA256SUMS`.
+   - signs the image, its SBOM attestations and `SHA256SUMS` with cosign (keyless),
+   - creates a GitHub Release with the archives, SBOMs, `SHA256SUMS` and its signature bundle.
 
 Rust and pdfium versions are pinned in `Containerfile` and `release.yml`
 (`RUST_VERSION`, `PDFIUM_RELEASE`); bump them together, deliberately.

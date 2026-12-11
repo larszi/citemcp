@@ -17,12 +17,28 @@
   hostname in `--allowed-hosts` (protection against DNS rebinding).
 - **Logs** go to stderr; `RUST_LOG=debug` for more.
 
+## Verifying the container image
+
+```sh
+cosign verify ghcr.io/larszi/citemcp:0.1.0 \
+  --certificate-identity-regexp '^https://github.com/larszi/citemcp/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify-attestation --type spdxjson ghcr.io/larszi/citemcp:0.1.0 \
+  --certificate-identity-regexp '^https://github.com/larszi/citemcp/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
 ## Running without a container
 
 Download `citemcp-<version>-linux-<arch>.tar.gz` from the
 [releases](https://github.com/larszi/citemcp/releases), check it, and unpack it:
 
 ```sh
+# 1. signature of the checksum file (Sigstore keyless)
+cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/larszi/citemcp/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+# 2. checksums
 sha256sum -c SHA256SUMS --ignore-missing
 tar -xzf citemcp-0.1.0-linux-x86_64.tar.gz
 ./citemcp-0.1.0-linux-x86_64/citemcp /path/to/docs --transport http
