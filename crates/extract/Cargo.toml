@@ -11,4 +11,3 @@ pdfium-render = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
-pdfium-render = { workspace = true }
