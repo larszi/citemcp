@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 
-use docintel::Engine;
+use docintel_engine::Engine;
 use docintel_core::doc_id_for;
 use docintel_scanner::{scan, KnownDoc};
 use docintel_store::DocStatus;

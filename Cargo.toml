@@ -27,3 +27,4 @@ docintel-store = { path = "crates/store" }
 docintel-index = { path = "crates/index" }
 docintel-scanner = { path = "crates/scanner" }
 docintel-chunker = { path = "crates/chunker" }
+docintel-engine = { path = "crates/engine" }

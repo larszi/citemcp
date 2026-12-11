@@ -1,4 +1,4 @@
-//! Indexing pipeline: scan -> extract -> chunk -> store -> index.
+//! docintel-engine: indexing pipeline: scan -> extract -> chunk -> store -> index.
 
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};

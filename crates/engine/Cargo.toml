@@ -1,0 +1,21 @@
+[package]
+name = "docintel-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+docintel-core = { workspace = true }
+docintel-extract = { workspace = true }
+docintel-chunker = { workspace = true }
+docintel-store = { workspace = true }
+docintel-index = { workspace = true }
+docintel-scanner = { workspace = true }
+anyhow = { workspace = true }
+rayon = { workspace = true }
+whatlang = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+pdfium-render = { workspace = true }
+blake3 = { workspace = true }
