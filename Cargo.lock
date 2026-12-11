@@ -124,6 +124,9 @@ version = "0.1.0"
 [[package]]
 name = "docintel-chunker"
 version = "0.1.0"
+dependencies = [
+ "docintel-core",
+]
 
 [[package]]
 name = "docintel-core"
