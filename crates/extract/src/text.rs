@@ -29,6 +29,7 @@ pub(crate) fn extract_text(path: &Path, markdown: bool) -> Result<ExtractedDoc, 
 }
 
 fn md_heading(text: &str) -> Option<String> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let first = text.lines().find(|l| !l.trim().is_empty())?;
     first
         .strip_prefix("# ")
@@ -63,6 +64,16 @@ mod tests {
         std::fs::write(&p, "\n# Titel\ntext").unwrap();
         let doc = crate::extract(&p).unwrap();
         assert_eq!(doc.meta.title.as_deref(), Some("Titel"));
+    }
+
+    #[test]
+    fn md_title_from_heading_after_bom() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("bom.md");
+        std::fs::write(&p, "\u{feff}# Titel\ntext").unwrap();
+        let doc = crate::extract(&p).unwrap();
+        assert_eq!(doc.meta.title.as_deref(), Some("Titel"));
+        assert_eq!(doc.pages[0].text, "\u{feff}# Titel\ntext");
     }
 
     #[test]
